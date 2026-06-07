@@ -1,0 +1,2948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlgoForge — Marketing Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #070b14;
+  --surface: #0d1425;
+  --card: rgba(255,255,255,0.04);
+  --card-hover: rgba(255,255,255,0.07);
+  --border: rgba(255,255,255,0.08);
+  --border-bright: rgba(255,255,255,0.15);
+  --blue: #0066FF;
+  --blue-light: #3385ff;
+  --blue-glow: rgba(0,102,255,0.25);
+  --green: #00FF88;
+  --green-glow: rgba(0,255,136,0.2);
+  --purple: #8B5CF6;
+  --orange: #F59E0B;
+  --red: #EF4444;
+  --text: #ffffff;
+  --text-dim: rgba(255,255,255,0.65);
+  --text-muted: rgba(255,255,255,0.35);
+  --sidebar-w: 260px;
+  --topbar-h: 60px;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+#bg-canvas {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0; opacity: 0.35;
+  pointer-events: none;
+}
+
+/* ── Sidebar ─────────────────────────────────────────── */
+#sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0;
+  width: var(--sidebar-w);
+  background: rgba(13,20,37,0.95);
+  backdrop-filter: blur(20px);
+  border-right: 1px solid var(--border);
+  z-index: 100;
+  display: flex; flex-direction: column;
+  padding: 0 0 24px;
+  overflow-y: auto;
+}
+#sidebar::-webkit-scrollbar { width: 4px; }
+#sidebar::-webkit-scrollbar-track { background: transparent; }
+#sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+.sidebar-logo {
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.sidebar-logo-text {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px; font-weight: 700;
+  background: linear-gradient(135deg, var(--blue), var(--green));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  letter-spacing: -0.5px;
+}
+.sidebar-logo-sub {
+  font-size: 10px; font-weight: 500;
+  color: var(--text-muted); letter-spacing: 1.5px;
+  text-transform: uppercase; margin-top: 3px;
+}
+.nav-section-label {
+  font-size: 9px; font-weight: 600; letter-spacing: 1.8px;
+  text-transform: uppercase; color: var(--text-muted);
+  padding: 12px 20px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 11px;
+  padding: 10px 16px; margin: 1px 10px;
+  border-radius: 10px; cursor: pointer;
+  transition: all 0.18s ease;
+  font-size: 13.5px; font-weight: 500; color: var(--text-dim);
+  border: 1px solid transparent;
+  position: relative;
+}
+.nav-item:hover {
+  background: rgba(255,255,255,0.05);
+  color: var(--text);
+}
+.nav-item.active {
+  background: rgba(0,102,255,0.12);
+  border-color: rgba(0,102,255,0.3);
+  color: var(--blue-light);
+  box-shadow: 0 0 20px rgba(0,102,255,0.12);
+}
+.nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto; background: var(--green);
+  color: #000; font-size: 9px; font-weight: 700;
+  padding: 2px 6px; border-radius: 20px;
+}
+
+/* ── Main layout ─────────────────────────────────────── */
+#main {
+  margin-left: var(--sidebar-w);
+  min-height: 100vh;
+  position: relative; z-index: 1;
+}
+#topbar {
+  position: sticky; top: 0; z-index: 50;
+  height: var(--topbar-h);
+  background: rgba(7,11,20,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 32px; gap: 16px;
+}
+#topbar-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px; font-weight: 600; color: var(--text-dim);
+}
+#topbar-breadcrumb {
+  font-size: 13px; color: var(--text-muted); margin-left: auto;
+}
+#topbar-date {
+  font-size: 12px; font-weight: 500;
+  background: rgba(0,255,136,0.1); border: 1px solid rgba(0,255,136,0.2);
+  color: var(--green); padding: 4px 12px; border-radius: 20px;
+}
+#content { padding: 32px; }
+
+/* ── Sections ────────────────────────────────────────── */
+.section { display: none; animation: fadeIn 0.3s ease; }
+.section.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── Typography ──────────────────────────────────────── */
+.section-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 28px; font-weight: 700;
+  margin-bottom: 6px; line-height: 1.2;
+}
+.section-subtitle { font-size: 14px; color: var(--text-dim); margin-bottom: 28px; }
+.subsection-title {
+  font-size: 16px; font-weight: 700; color: var(--text);
+  margin: 28px 0 14px; display: flex; align-items: center; gap: 8px;
+}
+.subsection-title::before {
+  content: ''; width: 3px; height: 18px;
+  background: linear-gradient(var(--blue), var(--green));
+  border-radius: 2px; display: inline-block;
+}
+
+/* ── Cards ───────────────────────────────────────────── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  transition: all 0.2s ease;
+}
+.card:hover { background: var(--card-hover); border-color: var(--border-bright); }
+.card-title { font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+.card-value { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+/* ── Stat cards ──────────────────────────────────────── */
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  position: relative; overflow: hidden;
+}
+.stat-card::before {
+  content: ''; position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+}
+.stat-card.blue::before { background: linear-gradient(90deg, var(--blue), transparent); }
+.stat-card.green::before { background: linear-gradient(90deg, var(--green), transparent); }
+.stat-card.purple::before { background: linear-gradient(90deg, var(--purple), transparent); }
+.stat-card.orange::before { background: linear-gradient(90deg, var(--orange), transparent); }
+.stat-card .s-label { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); }
+.stat-card .s-value { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; margin: 8px 0 4px; }
+.stat-card .s-sub { font-size: 12px; color: var(--text-dim); }
+.stat-card .s-icon { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-size: 32px; opacity: 0.15; }
+
+/* ── Tag / Badge ─────────────────────────────────────── */
+.tag {
+  display: inline-block; font-size: 11px; font-weight: 600;
+  padding: 3px 9px; border-radius: 20px;
+}
+.tag-blue { background: rgba(0,102,255,0.15); color: var(--blue-light); border: 1px solid rgba(0,102,255,0.3); }
+.tag-green { background: rgba(0,255,136,0.1); color: var(--green); border: 1px solid rgba(0,255,136,0.25); }
+.tag-purple { background: rgba(139,92,246,0.15); color: #a78bfa; border: 1px solid rgba(139,92,246,0.3); }
+.tag-orange { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+.tag-red { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+
+/* ── Progress bar ────────────────────────────────────── */
+.progress-bar { height: 6px; background: rgba(255,255,255,0.08); border-radius: 6px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 6px; transition: width 1s ease; }
+.progress-fill.blue { background: linear-gradient(90deg, var(--blue), var(--blue-light)); }
+.progress-fill.green { background: linear-gradient(90deg, #00cc6a, var(--green)); box-shadow: 0 0 12px rgba(0,255,136,0.4); }
+.progress-fill.purple { background: linear-gradient(90deg, #7c3aed, var(--purple)); }
+.progress-fill.gradient { background: linear-gradient(90deg, var(--blue), var(--green)); }
+
+/* ── Checkbox tasks ──────────────────────────────────── */
+.task-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  transition: all 0.18s ease; cursor: pointer;
+  margin-bottom: 4px;
+}
+.task-item:hover { background: rgba(255,255,255,0.04); border-color: var(--border); }
+.task-item.done { opacity: 0.5; }
+.task-item.done .task-text { text-decoration: line-through; color: var(--text-muted); }
+.task-check {
+  width: 18px; height: 18px; border: 2px solid var(--border-bright);
+  border-radius: 5px; flex-shrink: 0; margin-top: 1px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s ease; cursor: pointer;
+}
+.task-item.done .task-check {
+  background: var(--green); border-color: var(--green);
+}
+.task-check::after { content: '✓'; font-size: 11px; font-weight: 700; color: #000; display: none; }
+.task-item.done .task-check::after { display: block; }
+.task-text { font-size: 13.5px; color: var(--text-dim); line-height: 1.45; }
+.task-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* ── Table ───────────────────────────────────────────── */
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th {
+  text-align: left; padding: 10px 14px;
+  font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--text-muted); border-bottom: 1px solid var(--border);
+}
+.data-table td { padding: 11px 14px; border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--text-dim); vertical-align: middle; }
+.data-table tr:hover td { background: rgba(255,255,255,0.02); }
+.data-table .highlight { color: var(--text); font-weight: 600; }
+.yes { color: var(--green); font-weight: 700; }
+.no { color: var(--red); }
+.partial { color: var(--orange); }
+
+/* ── Timeline ────────────────────────────────────────── */
+.timeline { position: relative; padding-left: 28px; }
+.timeline::before {
+  content: ''; position: absolute; left: 8px; top: 0; bottom: 0;
+  width: 2px; background: linear-gradient(var(--blue), var(--green));
+  border-radius: 2px;
+}
+.timeline-item { position: relative; margin-bottom: 28px; }
+.timeline-dot {
+  position: absolute; left: -24px; top: 4px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--blue); border: 2px solid var(--bg);
+  box-shadow: 0 0 10px var(--blue-glow);
+}
+.timeline-dot.green { background: var(--green); box-shadow: 0 0 10px var(--green-glow); }
+.timeline-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--blue-light); margin-bottom: 6px; }
+.timeline-content { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; }
+
+/* ── Glow pill ───────────────────────────────────────── */
+.glow-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(0,102,255,0.1); border: 1px solid rgba(0,102,255,0.25);
+  color: var(--blue-light); font-size: 12px; font-weight: 600;
+  padding: 5px 14px; border-radius: 30px;
+  box-shadow: 0 0 20px rgba(0,102,255,0.1);
+}
+
+/* ── Feature row ─────────────────────────────────────── */
+.feature-row {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.feature-row:last-child { border-bottom: none; }
+.feature-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+.feature-body { flex: 1; }
+.feature-title { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.feature-desc { font-size: 12.5px; color: var(--text-dim); line-height: 1.5; }
+
+/* ── ICP card ────────────────────────────────────────── */
+.icp-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  transition: all 0.2s ease;
+}
+.icp-card:hover { border-color: rgba(0,102,255,0.3); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,102,255,0.08); }
+.icp-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.icp-avatar { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.icp-name { font-size: 15px; font-weight: 700; }
+.icp-type { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.icp-stat-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.icp-stat { background: rgba(255,255,255,0.05); border-radius: 8px; padding: 6px 10px; font-size: 11px; }
+.icp-stat-label { color: var(--text-muted); display: block; margin-bottom: 2px; }
+.icp-stat-val { color: var(--text); font-weight: 600; }
+.bullet-list { list-style: none; }
+.bullet-list li { font-size: 12.5px; color: var(--text-dim); padding: 3px 0; display: flex; gap: 7px; align-items: flex-start; }
+.bullet-list li::before { content: '›'; color: var(--green); font-weight: 700; flex-shrink: 0; }
+
+/* ── Competitor card ─────────────────────────────────── */
+.comp-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+.comp-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.comp-desc { font-size: 12px; color: var(--text-dim); margin-bottom: 14px; }
+.pro-con { display: flex; flex-direction: column; gap: 4px; }
+.pro-con-item { font-size: 12px; display: flex; gap: 7px; }
+.pro-con-item.pro { color: #86efac; }
+.pro-con-item.con { color: #fca5a5; }
+
+/* ── Ring progress ───────────────────────────────────── */
+.ring-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.ring-wrap svg { transform: rotate(-90deg); }
+.ring-center { position: absolute; text-align: center; }
+
+/* ── Messaging card ──────────────────────────────────── */
+.msg-card {
+  border-radius: var(--radius-sm); padding: 16px;
+  border-left: 3px solid;
+}
+.msg-card.blue { border-color: var(--blue); background: rgba(0,102,255,0.06); }
+.msg-card.green { border-color: var(--green); background: rgba(0,255,136,0.06); }
+.msg-card.purple { border-color: var(--purple); background: rgba(139,92,246,0.06); }
+
+/* ── Scroll container ────────────────────────────────── */
+.scroll-x { overflow-x: auto; padding-bottom: 8px; }
+.scroll-x::-webkit-scrollbar { height: 4px; }
+.scroll-x::-webkit-scrollbar-track { background: transparent; }
+.scroll-x::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* ── Content Calendar ────────────────────────────────── */
+.cal-row { display: grid; grid-template-columns: 90px 100px 1fr 120px 120px; gap: 1px; }
+.cal-cell { padding: 9px 12px; font-size: 12px; background: rgba(255,255,255,0.02); color: var(--text-dim); }
+.cal-cell.head { background: rgba(255,255,255,0.05); color: var(--text-muted); font-weight: 700; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+
+/* ── Pillar card ─────────────────────────────────────── */
+.pillar-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+  border-top: 3px solid;
+}
+.pillar-card:nth-child(1) { border-top-color: var(--blue); }
+.pillar-card:nth-child(2) { border-top-color: var(--green); }
+.pillar-card:nth-child(3) { border-top-color: var(--purple); }
+.pillar-card:nth-child(4) { border-top-color: var(--orange); }
+.pillar-card:nth-child(5) { border-top-color: #ec4899; }
+.pillar-name { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.pillar-items { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.pillar-items li { font-size: 12.5px; color: var(--text-dim); padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.pillar-items li:last-child { border: none; }
+
+/* ── Budget block ────────────────────────────────────── */
+.budget-item { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.budget-item:last-child { border: none; }
+.budget-channel { font-size: 13.5px; font-weight: 600; flex: 1; }
+.budget-amount { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; color: var(--green); width: 90px; text-align: right; }
+.budget-cac { font-size: 12px; color: var(--text-muted); width: 70px; text-align: right; }
+
+/* ── KPI row ─────────────────────────────────────────── */
+.kpi-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.kpi-name { font-size: 13px; font-weight: 500; flex: 1; }
+.kpi-target { font-size: 13px; font-weight: 700; color: var(--green); width: 110px; text-align: right; }
+.kpi-bar { width: 120px; }
+
+/* ── Goal tracker ────────────────────────────────────── */
+.goal-input {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px; font-weight: 700;
+  width: 100%; padding: 8px 12px;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.goal-input:focus { border-color: var(--blue); }
+
+/* ── Launch timeline ─────────────────────────────────── */
+.launch-step {
+  display: flex; gap: 16px; padding: 12px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  align-items: flex-start;
+}
+.launch-step:last-child { border: none; }
+.launch-time {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 12px; font-weight: 600; color: var(--blue-light);
+  width: 85px; flex-shrink: 0; padding-top: 2px;
+}
+.launch-action { font-size: 13px; color: var(--text-dim); flex: 1; line-height: 1.5; }
+
+/* ── Outreach template ───────────────────────────────── */
+.template-box {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px; font-size: 12.5px;
+  color: var(--text-dim); line-height: 1.65;
+  white-space: pre-line; font-family: 'Inter', monospace;
+}
+
+/* ── Scrollable section ──────────────────────────────── */
+.inner-scroll {
+  max-height: 420px; overflow-y: auto;
+  padding-right: 8px;
+}
+.inner-scroll::-webkit-scrollbar { width: 4px; }
+.inner-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* ── Color swatch ────────────────────────────────────── */
+.color-swatch { display: flex; gap: 12px; flex-wrap: wrap; }
+.swatch { border-radius: 10px; padding: 14px 18px; font-size: 12px; font-weight: 600; }
+
+/* ── Divider ─────────────────────────────────────────── */
+.divider { height: 1px; background: var(--border); margin: 24px 0; }
+
+/* ── Responsive ──────────────────────────────────────── */
+@media (max-width: 900px) {
+  :root { --sidebar-w: 0px; }
+  #sidebar { display: none; }
+  .grid-4 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- Animated background canvas -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- ────────────── SIDEBAR ────────────── -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-text">⚡ AlgoForge</div>
+    <div class="sidebar-logo-sub">Marketing Command Center</div>
+  </div>
+
+  <div class="nav-section-label">Overview</div>
+  <div class="nav-item active" onclick="showSection('dashboard')">
+    <span class="nav-icon">🏠</span> Dashboard
+  </div>
+  <div class="nav-item" onclick="showSection('strategy')">
+    <span class="nav-icon">🎯</span> Strategy
+  </div>
+  <div class="nav-item" onclick="showSection('brand')">
+    <span class="nav-icon">🎨</span> Brand
+  </div>
+
+  <div class="nav-section-label">Market</div>
+  <div class="nav-item" onclick="showSection('audience')">
+    <span class="nav-icon">👥</span> Audience
+  </div>
+  <div class="nav-item" onclick="showSection('competitors')">
+    <span class="nav-icon">⚔️</span> Competitors
+  </div>
+
+  <div class="nav-section-label">Execution</div>
+  <div class="nav-item" onclick="showSection('timeline')">
+    <span class="nav-icon">📅</span> 90-Day Timeline
+  </div>
+  <div class="nav-item" onclick="showSection('content')">
+    <span class="nav-icon">📝</span> Content Calendar
+  </div>
+  <div class="nav-item" onclick="showSection('launch')">
+    <span class="nav-icon">🚀</span> Launch Strategy
+  </div>
+  <div class="nav-item" onclick="showSection('growth')">
+    <span class="nav-icon">📈</span> Post-Launch Growth
+  </div>
+
+  <div class="nav-section-label">Marketing</div>
+  <div class="nav-item" onclick="showSection('paidads')">
+    <span class="nav-icon">💰</span> Paid Ads
+  </div>
+  <div class="nav-item" onclick="showSection('organic')">
+    <span class="nav-icon">🌱</span> Organic Growth
+  </div>
+  <div class="nav-item" onclick="showSection('influencers')">
+    <span class="nav-icon">🤝</span> Influencers
+  </div>
+  <div class="nav-item" onclick="showSection('psychology')">
+    <span class="nav-icon">🧠</span> Psychology
+  </div>
+
+  <div class="nav-section-label">Analytics</div>
+  <div class="nav-item" onclick="showSection('kpis')">
+    <span class="nav-icon">📊</span> KPI Dashboard
+  </div>
+  <div class="nav-item" onclick="showSection('budget')">
+    <span class="nav-icon">💵</span> Budget
+  </div>
+
+  <div class="nav-section-label">Operations</div>
+  <div class="nav-item" onclick="showSection('dailytasks')">
+    <span class="nav-icon">✅</span> Daily Tasks
+    <span class="nav-badge" id="task-badge">0</span>
+  </div>
+  <div class="nav-item" onclick="showSection('sops')">
+    <span class="nav-icon">📋</span> SOPs
+  </div>
+  <div class="nav-item" onclick="showSection('recommendations')">
+    <span class="nav-icon">⭐</span> Recommendations
+  </div>
+</nav>
+
+<!-- ────────────── MAIN ────────────── -->
+<div id="main">
+  <div id="topbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="font-size:20px;">⚡</span>
+      <span id="topbar-title">AlgoForge Marketing Command Center</span>
+    </div>
+    <div id="topbar-breadcrumb" style="display:flex;align-items:center;gap:12px;">
+      <div id="topbar-date"></div>
+    </div>
+  </div>
+
+  <div id="content">
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: DASHBOARD
+══════════════════════════════════════════════════════ -->
+<div class="section active" id="sec-dashboard">
+  <div style="margin-bottom:28px;">
+    <div id="greeting" style="font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:700;margin-bottom:6px;"></div>
+    <div style="color:var(--text-dim);font-size:15px;">Your AlgoForge marketing mission control. Track every initiative, task, and metric in one place.</div>
+  </div>
+
+  <!-- Stat cards -->
+  <div class="grid-4" style="margin-bottom:24px;">
+    <div class="stat-card blue">
+      <div class="s-label">Phase</div>
+      <div class="s-value" style="font-size:20px;margin-top:6px;">Pre-Launch</div>
+      <div class="s-sub">90-Day Plan Active</div>
+      <div class="s-icon">📅</div>
+    </div>
+    <div class="stat-card green">
+      <div class="s-label">Waitlist Target</div>
+      <div class="s-value">10,000</div>
+      <div class="s-sub">Launch Day Goal</div>
+      <div class="s-icon">📋</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="s-label">MRR Target (M6)</div>
+      <div class="s-value">$50K</div>
+      <div class="s-sub">Month 6 Milestone</div>
+      <div class="s-icon">💰</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="s-label">Target CAC</div>
+      <div class="s-value">&lt;$80</div>
+      <div class="s-sub">Cost Per Customer</div>
+      <div class="s-icon">📉</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:24px;">
+    <!-- Today's Tasks -->
+    <div class="card" style="padding:24px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <div>
+          <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Today's Progress</div>
+          <div style="font-size:12px;color:var(--text-dim);">Daily marketing operations</div>
+        </div>
+        <div class="ring-wrap">
+          <svg width="72" height="72" viewBox="0 0 72 72">
+            <circle cx="36" cy="36" r="30" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="6"/>
+            <circle id="ring-progress" cx="36" cy="36" r="30" fill="none" stroke="url(#ring-grad)" stroke-width="6"
+              stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5"/>
+            <defs>
+              <linearGradient id="ring-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#0066FF"/>
+                <stop offset="100%" stop-color="#00FF88"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="ring-center">
+            <div id="ring-pct" style="font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;">0%</div>
+          </div>
+        </div>
+      </div>
+      <div id="dashboard-tasks-preview"></div>
+      <button onclick="showSection('dailytasks')" style="width:100%;margin-top:16px;padding:10px;background:rgba(0,102,255,0.1);border:1px solid rgba(0,102,255,0.3);border-radius:var(--radius-sm);color:var(--blue-light);font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;">View All Tasks →</button>
+    </div>
+
+    <!-- Goals tracker -->
+    <div class="card" style="padding:24px;">
+      <div style="font-size:16px;font-weight:700;margin-bottom:20px;">Goal Progress Tracker</div>
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div style="font-size:12px;color:var(--text-dim);">Waitlist</div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="number" class="goal-input" id="g-waitlist" placeholder="0" style="width:80px;font-size:14px;padding:4px 8px;" oninput="saveGoal('waitlist',this.value);updateGoals()">
+              <span style="font-size:12px;color:var(--text-muted);">/ 10,000</span>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill green" id="gp-waitlist" style="width:0%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div style="font-size:12px;color:var(--text-dim);">Twitter Followers</div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="number" class="goal-input" id="g-twitter" placeholder="0" style="width:80px;font-size:14px;padding:4px 8px;" oninput="saveGoal('twitter',this.value);updateGoals()">
+              <span style="font-size:12px;color:var(--text-muted);">/ 10,000</span>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill blue" id="gp-twitter" style="width:0%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div style="font-size:12px;color:var(--text-dim);">Discord Members</div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="number" class="goal-input" id="g-discord" placeholder="0" style="width:80px;font-size:14px;padding:4px 8px;" oninput="saveGoal('discord',this.value);updateGoals()">
+              <span style="font-size:12px;color:var(--text-muted);">/ 5,000</span>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill purple" id="gp-discord" style="width:0%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div style="font-size:12px;color:var(--text-dim);">Beta Testers</div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="number" class="goal-input" id="g-beta" placeholder="0" style="width:80px;font-size:14px;padding:4px 8px;" oninput="saveGoal('beta',this.value);updateGoals()">
+              <span style="font-size:12px;color:var(--text-muted);">/ 100</span>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill gradient" id="gp-beta" style="width:0%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div style="font-size:12px;color:var(--text-dim);">Influencer Partners</div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="number" class="goal-input" id="g-influencers" placeholder="0" style="width:80px;font-size:14px;padding:4px 8px;" oninput="saveGoal('influencers',this.value);updateGoals()">
+              <span style="font-size:12px;color:var(--text-muted);">/ 20</span>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill blue" id="gp-influencers" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Nav Cards -->
+  <div style="font-size:16px;font-weight:700;margin-bottom:16px;">Quick Access</div>
+  <div class="grid-4">
+    <div onclick="showSection('timeline')" class="card" style="cursor:pointer;background:linear-gradient(135deg,rgba(0,102,255,0.08),rgba(0,102,255,0.02));border-color:rgba(0,102,255,0.2);padding:18px;">
+      <div style="font-size:24px;margin-bottom:8px;">📅</div>
+      <div style="font-weight:700;margin-bottom:4px;">90-Day Plan</div>
+      <div style="font-size:12px;color:var(--text-dim);">Track weekly milestones</div>
+    </div>
+    <div onclick="showSection('dailytasks')" class="card" style="cursor:pointer;background:linear-gradient(135deg,rgba(0,255,136,0.08),rgba(0,255,136,0.02));border-color:rgba(0,255,136,0.2);padding:18px;">
+      <div style="font-size:24px;margin-bottom:8px;">✅</div>
+      <div style="font-weight:700;margin-bottom:4px;">Daily Tasks</div>
+      <div style="font-size:12px;color:var(--text-dim);">Morning → evening routine</div>
+    </div>
+    <div onclick="showSection('content')" class="card" style="cursor:pointer;background:linear-gradient(135deg,rgba(139,92,246,0.08),rgba(139,92,246,0.02));border-color:rgba(139,92,246,0.2);padding:18px;">
+      <div style="font-size:24px;margin-bottom:8px;">📝</div>
+      <div style="font-weight:700;margin-bottom:4px;">Content Calendar</div>
+      <div style="font-size:12px;color:var(--text-dim);">90-day posting schedule</div>
+    </div>
+    <div onclick="showSection('kpis')" class="card" style="cursor:pointer;background:linear-gradient(135deg,rgba(245,158,11,0.08),rgba(245,158,11,0.02));border-color:rgba(245,158,11,0.2);padding:18px;">
+      <div style="font-size:24px;margin-bottom:8px;">📊</div>
+      <div style="font-weight:700;margin-bottom:4px;">KPI Dashboard</div>
+      <div style="font-size:12px;color:var(--text-dim);">All metrics in one view</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: STRATEGY
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-strategy">
+  <div class="section-title">Executive Strategy</div>
+  <div class="section-subtitle">The complete AlgoForge go-to-market playbook — from positioning to execution</div>
+
+  <!-- Hero tagline -->
+  <div class="card" style="padding:36px;text-align:center;background:linear-gradient(135deg,rgba(0,102,255,0.1),rgba(0,255,136,0.05));border-color:rgba(0,102,255,0.25);margin-bottom:24px;">
+    <div class="glow-pill" style="margin:0 auto 16px;">Core Value Proposition</div>
+    <div style="font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:800;background:linear-gradient(135deg,var(--blue),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:12px;">"Canvas to Capital in Minutes"</div>
+    <div style="font-size:15px;color:var(--text-dim);max-width:600px;margin:0 auto;line-height:1.6;">AlgoForge democratizes algorithmic trading by eliminating the technical barrier between strategy ideation and live execution. Build, backtest, and deploy sophisticated trading algorithms through a visual interface powered by Claude-based AI — no coding required.</div>
+  </div>
+
+  <!-- Problem Stats -->
+  <div class="subsection-title">The Problem We Solve</div>
+  <div class="grid-3" style="margin-bottom:24px;">
+    <div class="card" style="text-align:center;border-top:3px solid var(--red);">
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:48px;font-weight:800;color:#f87171;">78%</div>
+      <div style="font-size:13px;color:var(--text-dim);margin-top:8px;">of retail traders have profitable strategy ideas but <strong>can't code</strong></div>
+    </div>
+    <div class="card" style="text-align:center;border-top:3px solid var(--orange);">
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:48px;font-weight:800;color:#fbbf24;">$50K</div>
+      <div style="font-size:13px;color:var(--text-dim);margin-top:8px;">Average cost of hiring a quant developer <strong>per strategy</strong></div>
+    </div>
+    <div class="card" style="text-align:center;border-top:3px solid var(--purple);">
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:48px;font-weight:800;color:#a78bfa;">6mo</div>
+      <div style="font-size:13px;color:var(--text-dim);margin-top:8px;">Time to learn Python enough to build a <strong>working bot</strong></div>
+    </div>
+  </div>
+
+  <!-- Market Opportunity -->
+  <div class="subsection-title">Market Opportunity</div>
+  <div class="grid-3" style="margin-bottom:24px;">
+    <div class="card" style="background:linear-gradient(135deg,rgba(0,102,255,0.08),transparent);border-color:rgba(0,102,255,0.25);">
+      <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--blue-light);margin-bottom:10px;">TAM — Total Addressable Market</div>
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:800;color:var(--blue);">$12.4B</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-top:8px;line-height:1.5;">Global algo trading software market growing at <strong>11.3% CAGR</strong>. 420M crypto traders worldwide (2026).</div>
+    </div>
+    <div class="card" style="background:linear-gradient(135deg,rgba(139,92,246,0.08),transparent);border-color:rgba(139,92,246,0.25);">
+      <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#a78bfa;margin-bottom:10px;">SAM — Serviceable Addressable</div>
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:800;color:var(--purple);">$1.8B</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-top:8px;line-height:1.5;">English-speaking crypto traders with algo trading intent. <strong>60M potential users</strong> across US, UK, India, Singapore, Australia.</div>
+    </div>
+    <div class="card" style="background:linear-gradient(135deg,rgba(0,255,136,0.08),transparent);border-color:rgba(0,255,136,0.25);">
+      <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--green);margin-bottom:10px;">SOM — Year 1 Obtainable</div>
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:800;color:var(--green);">$24M</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-top:8px;line-height:1.5;">Conservative 0.1% SAM penetration. <strong>60,000 users × $400 avg revenue</strong> = $24M ARR potential.</div>
+    </div>
+  </div>
+
+  <!-- Why Now -->
+  <div class="subsection-title">Why Now — Perfect Storm</div>
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div class="feature-row"><span class="feature-icon">🐂</span><div class="feature-body"><div class="feature-title">Crypto Bull Market Momentum</div><div class="feature-desc">2025–2026 cycle — retail participation at all-time highs. FOMO is the strongest acquisition driver.</div></div></div>
+      <div class="feature-row"><span class="feature-icon">🤖</span><div class="feature-body"><div class="feature-title">AI Co-Pilot Paradigm Shift</div><div class="feature-desc">Users trust AI for complex tasks (Cursor, v0, Replit Agent). The mental model is established.</div></div></div>
+      <div class="feature-row"><span class="feature-icon">🎨</span><div class="feature-body"><div class="feature-title">No-Code Movement Maturity</div><div class="feature-desc">Visual programming is mainstream (n8n, Zapier, Retool). Category already validated.</div></div></div>
+    </div>
+    <div class="card">
+      <div class="feature-row"><span class="feature-icon">📈</span><div class="feature-body"><div class="feature-title">Algo Trading FOMO</div><div class="feature-desc">Retail traders see institutions winning with bots. Demand for access has never been higher.</div></div></div>
+      <div class="feature-row"><span class="feature-icon">💀</span><div class="feature-body"><div class="feature-title">"Automate or Die" Narrative</div><div class="feature-desc">Influencers pushing manual trading extinction narrative. Creates urgency and purchase intent.</div></div></div>
+      <div class="feature-row"><span class="feature-icon">🏆</span><div class="feature-body"><div class="feature-title">Zero True Competitor</div><div class="feature-desc">No platform combines visual canvas + AI co-pilot + crypto + community library. Blue ocean.</div></div></div>
+    </div>
+  </div>
+
+  <!-- Competitive Advantages -->
+  <div class="subsection-title">Competitive Moat</div>
+  <div class="grid-2">
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;color:var(--green);margin-bottom:14px;">🛡️ Moat Elements</div>
+      <div class="feature-row"><span class="feature-icon">🗣️</span><div class="feature-body"><div class="feature-title">Chat-to-Canvas AI Co-Pilot</div><div class="feature-desc">Only platform where Claude understands node-based trading logic natively. Describe in English → builds on canvas.</div></div></div>
+      <div class="feature-row"><span class="feature-icon">🔧</span><div class="feature-body"><div class="feature-title">40+ Specialized Nodes</div><div class="feature-desc">Deepest taxonomy in visual algo trading vs Streak's 12 basic blocks. Every strategy imaginable.</div></div></div>
+      <div class="feature-row"><span class="feature-icon">⚡</span><div class="feature-body"><div class="feature-title">Institutional-Grade Execution</div><div class="feature-desc">Real-time WebSocket execution, not cloud-polling delays. Sub-100ms fills on Binance, Bybit, OKX, Hyperliquid.</div></div></div>
+    </div>
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;color:var(--blue-light);margin-bottom:14px;">🔒 Defensibility</div>
+      <div class="feature-row"><span class="feature-icon">🌐</span><div class="feature-body"><div class="feature-title">Cross-Exchange Liquidity</div><div class="feature-desc">Unified canvas controlling 4 major exchanges simultaneously. Competitors are single-exchange.</div></div></div>
+      <div class="feature-row"><span class="feature-icon">🤝</span><div class="feature-body"><div class="feature-title">Community Canvas Library</div><div class="feature-desc">Network effects through shareable strategies. Competitors are closed ecosystems.</div></div></div>
+      <div class="feature-row"><span class="feature-icon">🧠</span><div class="feature-body"><div class="feature-title">AI Training Data Moat</div><div class="feature-desc">Proprietary canvas→strategy mappings. Every user interaction makes the AI smarter.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: BRAND
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-brand">
+  <div class="section-title">Brand Positioning</div>
+  <div class="section-subtitle">Identity, voice, messaging pillars, and copy that converts</div>
+
+  <div class="grid-2" style="margin-bottom:24px;">
+    <!-- Brand Identity -->
+    <div class="card">
+      <div style="font-size:16px;font-weight:700;margin-bottom:16px;">🎭 Brand Identity</div>
+      <div style="margin-bottom:14px;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Archetype</div>
+        <div style="display:flex;gap:10px;">
+          <div style="flex:1;background:linear-gradient(135deg,rgba(0,102,255,0.1),transparent);border:1px solid rgba(0,102,255,0.2);border-radius:10px;padding:12px;text-align:center;">
+            <div style="font-size:22px;margin-bottom:5px;">🧙</div>
+            <div style="font-weight:700;font-size:13px;">The Magician</div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">Transformative power</div>
+          </div>
+          <div style="flex:1;background:linear-gradient(135deg,rgba(0,255,136,0.1),transparent);border:1px solid rgba(0,255,136,0.2);border-radius:10px;padding:12px;text-align:center;">
+            <div style="font-size:22px;margin-bottom:5px;">🎨</div>
+            <div style="font-weight:700;font-size:13px;">The Creator</div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">Empowerment through creation</div>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Personality</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="background:rgba(255,255,255,0.04);border-radius:8px;padding:9px 12px;font-size:12.5px;color:var(--text-dim);">✦ <strong>Confident but not arrogant</strong> — we know this works, but you're the genius</div>
+        <div style="background:rgba(255,255,255,0.04);border-radius:8px;padding:9px 12px;font-size:12.5px;color:var(--text-dim);">✦ <strong>Precise yet playful</strong> — serious tech, fun UX</div>
+        <div style="background:rgba(255,255,255,0.04);border-radius:8px;padding:9px 12px;font-size:12.5px;color:var(--text-dim);">✦ <strong>Inclusive meritocracy</strong> — skill matters, not credentials</div>
+      </div>
+    </div>
+
+    <!-- Color Palette -->
+    <div class="card">
+      <div style="font-size:16px;font-weight:700;margin-bottom:16px;">🎨 Visual Identity</div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;">Brand Colors</div>
+      <div class="color-swatch" style="margin-bottom:18px;">
+        <div class="swatch" style="background:#0066FF;color:#fff;flex:1;text-align:center;">
+          <div style="font-size:18px;margin-bottom:4px;">■</div>
+          <div>Electric Blue</div>
+          <div style="opacity:0.7;">#0066FF</div>
+          <div style="font-size:10px;opacity:0.7;margin-top:2px;">Trust · Tech · Precision</div>
+        </div>
+        <div class="swatch" style="background:#00FF88;color:#000;flex:1;text-align:center;">
+          <div style="font-size:18px;margin-bottom:4px;">■</div>
+          <div>Neon Green</div>
+          <div style="opacity:0.7;">#00FF88</div>
+          <div style="font-size:10px;opacity:0.7;margin-top:2px;">Profit · Growth · Action</div>
+        </div>
+        <div class="swatch" style="background:#070b14;color:#fff;border:1px solid rgba(255,255,255,0.1);flex:1;text-align:center;">
+          <div style="font-size:18px;margin-bottom:4px;">■</div>
+          <div>Dark BG</div>
+          <div style="opacity:0.7;">#070B14</div>
+          <div style="font-size:10px;opacity:0.7;margin-top:2px;">Trading happens at night</div>
+        </div>
+      </div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;">Design Principles</div>
+      <ul class="bullet-list">
+        <li>Dark Mode Default — trading happens at night</li>
+        <li>Geometric / Node Aesthetic — reflects the canvas interface</li>
+        <li>Neon accent glows — pro, technical, premium feel</li>
+        <li>Clean typography — Space Grotesk for headers, Inter for body</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Voice Examples -->
+  <div class="subsection-title">Brand Voice — Good vs Bad</div>
+  <div class="card" style="margin-bottom:24px;">
+    <div class="scroll-x">
+      <table class="data-table" style="min-width:700px;">
+        <thead>
+          <tr><th>Context</th><th style="color:#f87171;">❌ Bad</th><th style="color:#86efac;">✅ Good</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="highlight">Feature Description</td><td>"Our platform facilitates the creation of trading strategies"</td><td style="color:#86efac;">"Turn your edge into an algorithm in 4 minutes"</td></tr>
+          <tr><td class="highlight">Error Message</td><td>"An error has occurred"</td><td style="color:#86efac;">"Canvas hiccup. Ctrl+Z works here."</td></tr>
+          <tr><td class="highlight">Success State</td><td>"Strategy deployed successfully"</td><td style="color:#86efac;">"Your bot is live. Now we watch."</td></tr>
+          <tr><td class="highlight">Educational</td><td>"Let's learn about backtesting"</td><td style="color:#86efac;">"Backtest like you're risking real money—because you will be"</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Messaging Pillars -->
+  <div class="subsection-title">5 Messaging Pillars</div>
+  <div class="grid-3" style="margin-bottom:24px;grid-template-columns:repeat(5,1fr);">
+    <div class="pillar-card">
+      <div class="pillar-name">⚡ Speed to Strategy</div>
+      <ul class="pillar-items">
+        <li>"Weeks to minutes"</li>
+        <li>"4 minutes from idea to backtest"</li>
+        <li>"Chat your strategy into existence"</li>
+      </ul>
+    </div>
+    <div class="pillar-card">
+      <div class="pillar-name">🎨 No-Code, Full Power</div>
+      <ul class="pillar-items">
+        <li>"If you can draw it, you can trade it"</li>
+        <li>"Zero Python. Zero limits."</li>
+        <li>"Drag nodes, not semicolons"</li>
+      </ul>
+    </div>
+    <div class="pillar-card">
+      <div class="pillar-name">🤖 AI-Native</div>
+      <ul class="pillar-items">
+        <li>"Claude understands trading logic"</li>
+        <li>"Your AI quant co-pilot"</li>
+        <li>"Describe it. Deploy it."</li>
+      </ul>
+    </div>
+    <div class="pillar-card">
+      <div class="pillar-name">🏛️ Battle-Tested</div>
+      <ul class="pillar-items">
+        <li>"Institutional execution, retail access"</li>
+        <li>"Millisecond fills. Zero compromise."</li>
+        <li>"Built for real money"</li>
+      </ul>
+    </div>
+    <div class="pillar-card">
+      <div class="pillar-name">🤝 Community</div>
+      <ul class="pillar-items">
+        <li>"10,000 strategies shared"</li>
+        <li>"Fork the best, build better"</li>
+        <li>"Open canvas library"</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Taglines -->
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div style="font-size:16px;font-weight:700;margin-bottom:14px;">🏷️ Taglines</div>
+      <div style="background:linear-gradient(135deg,rgba(0,102,255,0.1),rgba(0,255,136,0.05));border:1px solid rgba(0,102,255,0.2);border-radius:10px;padding:16px;margin-bottom:14px;text-align:center;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;">Primary Tagline</div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:800;background:linear-gradient(135deg,var(--blue),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">"Code-Free. Profit-First."</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Alternatives</div>
+        <div class="msg-card blue">"Your Trading Brain. Automated."</div>
+        <div class="msg-card green">"Canvas to Capital"</div>
+        <div class="msg-card purple">"Think It. Build It. Trade It."</div>
+        <div class="msg-card blue">"No Code. No Limits. No Excuses."</div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:16px;font-weight:700;margin-bottom:14px;">🎯 One-Line Pitches</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--blue-light);margin-bottom:6px;">For Investors</div>
+          <div class="template-box">"Visual algo trading platform with AI co-pilot — Zapier meets TradingView, powered by Claude."</div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--green);margin-bottom:6px;">For Users</div>
+          <div class="template-box">"Build professional trading algorithms in minutes using a visual canvas and AI — no coding required."</div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--purple);margin-bottom:6px;">For Press</div>
+          <div class="template-box">"AlgoForge democratizes algorithmic trading with the first node-based platform that lets anyone create, backtest, and deploy institutional-grade strategies through an AI-powered visual interface."</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Elevator pitch + Twitter bio -->
+  <div class="grid-2">
+    <div class="card">
+      <div style="font-size:16px;font-weight:700;margin-bottom:12px;">🗣️ Elevator Pitch (30 sec)</div>
+      <div class="template-box">"Most profitable trading strategies never get built because traders can't code. AlgoForge solves this with a visual canvas where you drag nodes to build algorithms — like Figma for trading bots. Our Claude-based AI co-pilot understands trading logic natively, so you can literally describe your strategy in chat and watch it build on the canvas. We've got 40+ specialized nodes covering everything from sentiment analysis to multi-exchange arbitrage. Backtest with real data, deploy with institutional execution. You go from idea to live trading in under 5 minutes. We're launching with a community canvas library, so the best strategies get forked and improved — open source meets prop trading."</div>
+    </div>
+    <div class="card">
+      <div style="font-size:16px;font-weight:700;margin-bottom:12px;">🐦 Twitter/X Bio Versions</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">@AlgoForge (Main)</div>
+          <div class="template-box">"Visual algo trading platform. Chat → Canvas → Capital. No code required. Built by traders who couldn't code. 🤖💰"</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">@Gaj (Founder)</div>
+          <div class="template-box">"Building AlgoForge: algo trading for humans who can't code but can think. Ex-manual trader turned product builder. DMs open for alpha."</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Short Version</div>
+          <div class="template-box">"Code-free algo trading. AI co-pilot. Real money. AlgoForge.xyz"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: AUDIENCE
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-audience">
+  <div class="section-title">Target Audience</div>
+  <div class="section-subtitle">6 Ideal Customer Profiles (ICPs) with pain points, triggers, and channel strategy</div>
+
+  <div class="grid-auto" style="margin-bottom:28px;">
+
+    <!-- ICP 1 -->
+    <div class="icp-card">
+      <div class="icp-header">
+        <div class="icp-avatar" style="background:linear-gradient(135deg,rgba(0,102,255,0.2),rgba(0,102,255,0.05));">🔥</div>
+        <div><div class="icp-name">Crypto Hustler Trader</div><div class="icp-type">Primary ICP · Highest Volume</div></div>
+      </div>
+      <div class="icp-stat-row">
+        <div class="icp-stat"><span class="icp-stat-label">Age</span><span class="icp-stat-val">24–38</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">Income</span><span class="icp-stat-val">$60K–200K</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">CAC</span><span class="icp-stat-val tag-green" style="color:#86efac;">$40–80</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">Retention</span><span class="icp-stat-val">75%</span></div>
+      </div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Pain Points</div>
+      <ul class="bullet-list" style="margin-bottom:10px;">
+        <li>"I have a strategy that works on paper but can't code it"</li>
+        <li>"I'm losing money to emotions and FOMO"</li>
+        <li>Missed trades because I was in a meeting / asleep</li>
+      </ul>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Buy Triggers</div>
+      <ul class="bullet-list">
+        <li>Just had major loss from emotional trading</li>
+        <li>Influencer recommendation</li>
+        <li>Bull market FOMO — need edge to keep up</li>
+      </ul>
+      <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+        <span class="tag tag-blue">Twitter/X</span><span class="tag tag-blue">YouTube</span><span class="tag tag-blue">Reddit</span><span class="tag tag-blue">Discord</span>
+      </div>
+    </div>
+
+    <!-- ICP 2 -->
+    <div class="icp-card">
+      <div class="icp-header">
+        <div class="icp-avatar" style="background:linear-gradient(135deg,rgba(139,92,246,0.2),rgba(139,92,246,0.05));">💼</div>
+        <div><div class="icp-name">Experienced Algo Trader</div><div class="icp-type">Secondary ICP · High ACV</div></div>
+      </div>
+      <div class="icp-stat-row">
+        <div class="icp-stat"><span class="icp-stat-label">Age</span><span class="icp-stat-val">28–45</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">Income</span><span class="icp-stat-val">$100K–300K</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">CAC</span><span class="icp-stat-val">$80–150</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">Retention</span><span class="icp-stat-val">85%</span></div>
+      </div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Currently Using</div>
+      <ul class="bullet-list" style="margin-bottom:10px;">
+        <li>Zerodha Streak, 3Commas, TradingView Pine Script</li>
+        <li>Custom Python scripts that break</li>
+      </ul>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Pain Points</div>
+      <ul class="bullet-list">
+        <li>"Streak is too limiting — I need complex logic"</li>
+        <li>"My Python scripts break and I spend hours debugging"</li>
+        <li>Want to test 50 strategy variations quickly</li>
+      </ul>
+      <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+        <span class="tag tag-purple">Reddit</span><span class="tag tag-purple">FinTwit</span><span class="tag tag-purple">LinkedIn</span>
+      </div>
+    </div>
+
+    <!-- ICP 3 -->
+    <div class="icp-card">
+      <div class="icp-header">
+        <div class="icp-avatar" style="background:linear-gradient(135deg,rgba(0,255,136,0.2),rgba(0,255,136,0.05));">📣</div>
+        <div><div class="icp-name">Crypto Influencers</div><div class="icp-type">Multiplier ICP · 1:50+ leverage</div></div>
+      </div>
+      <div class="icp-stat-row">
+        <div class="icp-stat"><span class="icp-stat-label">Followers</span><span class="icp-stat-val">10K–500K</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">Rev Share</span><span class="icp-stat-val" style="color:#86efac;">30%</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">CAC</span><span class="icp-stat-val">$200–500</span></div>
+      </div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Motivations</div>
+      <ul class="bullet-list" style="margin-bottom:10px;">
+        <li>Content opportunities — algo trading is hot topic</li>
+        <li>Affiliate revenue diversification (30% rev share)</li>
+        <li>Personal use — automate own trading</li>
+      </ul>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Partnership Offer</div>
+      <ul class="bullet-list">
+        <li>Free Pro account + early feature access</li>
+        <li>Co-branded canvas templates</li>
+        <li>Dedicated affiliate dashboard</li>
+      </ul>
+      <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+        <span class="tag tag-green">YouTube</span><span class="tag tag-green">Twitter</span><span class="tag tag-green">TikTok</span>
+      </div>
+    </div>
+
+    <!-- ICP 4 -->
+    <div class="icp-card">
+      <div class="icp-header">
+        <div class="icp-avatar" style="background:linear-gradient(135deg,rgba(245,158,11,0.2),rgba(245,158,11,0.05));">🏛️</div>
+        <div><div class="icp-name">Trading Communities</div><div class="icp-type">Growth Hack · 1:100+ multiplier</div></div>
+      </div>
+      <div class="icp-stat-row">
+        <div class="icp-stat"><span class="icp-stat-label">Members</span><span class="icp-stat-val">1K–50K</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">Discount</span><span class="icp-stat-val" style="color:#fbbf24;">40% off</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">Rev Share</span><span class="icp-stat-val">20%</span></div>
+      </div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Target Communities</div>
+      <ul class="bullet-list" style="margin-bottom:10px;">
+        <li>Crypto Banter, Altcoin Daily, The Moon Carl</li>
+        <li>Benjamin Cowen community, Plan B discord</li>
+        <li>Local crypto groups (India, SEA)</li>
+      </ul>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Partnership Model</div>
+      <ul class="bullet-list">
+        <li>White-label branded instance available</li>
+        <li>Exclusive community-only canvas strategies</li>
+      </ul>
+      <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+        <span class="tag tag-orange">Discord</span><span class="tag tag-orange">Telegram</span>
+      </div>
+    </div>
+
+    <!-- ICP 5 -->
+    <div class="icp-card">
+      <div class="icp-header">
+        <div class="icp-avatar" style="background:linear-gradient(135deg,rgba(239,68,68,0.2),rgba(239,68,68,0.05));">💎</div>
+        <div><div class="icp-name">HNIs & Capital Deployers</div><div class="icp-type">Premium ICP · Extreme Retention</div></div>
+      </div>
+      <div class="icp-stat-row">
+        <div class="icp-stat"><span class="icp-stat-label">Age</span><span class="icp-stat-val">35–55</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">Net Worth</span><span class="icp-stat-val">$1M–50M</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">LTV</span><span class="icp-stat-val" style="color:#86efac;">$15K–30K</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">Retention</span><span class="icp-stat-val">95%+</span></div>
+      </div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Offering</div>
+      <ul class="bullet-list" style="margin-bottom:10px;">
+        <li>Enterprise Plan: $999–$2,499/mo</li>
+        <li>Dedicated account manager + custom nodes</li>
+        <li>Advanced risk controls + tax reporting</li>
+      </ul>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Channels</div>
+      <ul class="bullet-list">
+        <li>LinkedIn outreach, crypto conferences</li>
+        <li>Token2049, Consensus, family office forums</li>
+      </ul>
+      <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+        <span class="tag tag-red">LinkedIn</span><span class="tag tag-red">Conferences</span>
+      </div>
+    </div>
+
+    <!-- ICP 6 -->
+    <div class="icp-card">
+      <div class="icp-header">
+        <div class="icp-avatar" style="background:linear-gradient(135deg,rgba(0,102,255,0.2),rgba(139,92,246,0.05));">💻</div>
+        <div><div class="icp-name">Quant & Dev Hobbyists</div><div class="icp-type">PLG ICP · High Advocacy</div></div>
+      </div>
+      <div class="icp-stat-row">
+        <div class="icp-stat"><span class="icp-stat-label">Age</span><span class="icp-stat-val">24–35</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">Background</span><span class="icp-stat-val">CS/DS/Eng</span></div>
+        <div class="icp-stat"><span class="icp-stat-label">CAC</span><span class="icp-stat-val" style="color:#86efac;">$30–60</span></div>
+      </div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Pain Points</div>
+      <ul class="bullet-list" style="margin-bottom:10px;">
+        <li>"I love coding but hate infrastructure management"</li>
+        <li>Want rapid prototyping, not rewriting code</li>
+        <li>Visual debugging of node flows</li>
+      </ul>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Channels</div>
+      <ul class="bullet-list">
+        <li>Reddit r/algotrading, r/Python</li>
+        <li>Hacker News, Dev.to, GitHub</li>
+      </ul>
+      <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+        <span class="tag tag-blue">Reddit</span><span class="tag tag-blue">HN</span><span class="tag tag-blue">GitHub</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Geography -->
+  <div class="subsection-title">Geography Tiers</div>
+  <div class="card">
+    <div class="scroll-x">
+      <table class="data-table" style="min-width:700px;">
+        <thead><tr><th>Tier</th><th>Region</th><th>Crypto Traders</th><th>Pricing Sensitivity</th><th>Messaging Focus</th><th>Priority</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag tag-green">Tier 1</span></td><td class="highlight">🇺🇸 USA</td><td>45M</td><td>Low</td><td>Freedom, edge, status</td><td>★★★★★</td></tr>
+          <tr><td><span class="tag tag-blue">Tier 2</span></td><td class="highlight">🇮🇳 India</td><td>60M+</td><td>High — need INR pricing</td><td>Democratization, learning, community. "Streak for Crypto"</td><td>★★★★★</td></tr>
+          <tr><td><span class="tag tag-purple">Tier 3</span></td><td class="highlight">🇸🇬🇭🇰🇦🇪 Asia/Gulf</td><td>5M combined</td><td>Very Low</td><td>Professional-grade, institutional</td><td>★★★★☆</td></tr>
+          <tr><td><span class="tag tag-orange">Tier 4</span></td><td class="highlight">🇬🇧🇦🇺🇨🇦 UK/AU/CA</td><td>15M combined</td><td>Low-Medium</td><td>Blend of US approach</td><td>★★★☆☆</td></tr>
+          <tr><td><span class="tag tag-red">Tier 5</span></td><td class="highlight">🇧🇷🇦🇷 LatAm</td><td>20M+</td><td>Medium-High</td><td>Economic uncertainty, distrust of trad finance</td><td>★★☆☆☆</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: COMPETITORS
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-competitors">
+  <div class="section-title">Competitor Analysis</div>
+  <div class="section-subtitle">Landscape mapping, gap analysis, and how AlgoForge dominates each competitor</div>
+
+  <!-- Competitive Matrix -->
+  <div class="subsection-title">Competitive Matrix</div>
+  <div class="card" style="margin-bottom:28px;">
+    <div class="scroll-x">
+      <table class="data-table" style="min-width:750px;">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th style="color:var(--green);">⚡ AlgoForge</th>
+            <th>Streak</th>
+            <th>3Commas</th>
+            <th>TradingView</th>
+            <th>QuantConnect</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="highlight">Visual Builder</td><td class="yes">✅ Full canvas</td><td class="partial">⚠️ Basic blocks</td><td class="no">❌ Templates only</td><td class="no">❌ Code only</td><td class="no">❌ Code only</td></tr>
+          <tr><td class="highlight">AI Co-Pilot</td><td class="yes">✅ Claude</td><td class="no">❌</td><td class="no">❌</td><td class="no">❌</td><td class="no">❌</td></tr>
+          <tr><td class="highlight">Crypto Support</td><td class="yes">✅ Multi-exchange</td><td class="no">❌ Stocks only</td><td class="yes">✅</td><td class="partial">⚠️ Limited</td><td class="yes">✅</td></tr>
+          <tr><td class="highlight">No Coding Required</td><td class="yes">✅</td><td class="yes">✅</td><td class="partial">⚠️ Templates</td><td class="no">❌ Pine Script</td><td class="no">❌ Python/C#</td></tr>
+          <tr><td class="highlight">Advanced Logic</td><td class="yes">✅ 40+ nodes</td><td class="partial">⚠️ 12 blocks</td><td class="partial">⚠️ Templates</td><td class="yes">✅ Full code</td><td class="yes">✅ Full code</td></tr>
+          <tr><td class="highlight">Real Backtesting</td><td class="yes">✅ Slippage modeling</td><td class="partial">⚠️ Basic</td><td class="partial">⚠️ Limited</td><td class="yes">✅</td><td class="yes">✅ Institutional</td></tr>
+          <tr><td class="highlight">Live Execution</td><td class="yes">✅ WebSocket</td><td class="yes">✅ Zerodha</td><td class="yes">✅ Multi-ex</td><td class="partial">⚠️ Via brokers</td><td class="yes">✅ Via brokers</td></tr>
+          <tr><td class="highlight">Community Library</td><td class="yes">✅ Open sharing</td><td class="no">❌ Closed</td><td class="partial">⚠️ Marketplace</td><td class="yes">✅ Huge</td><td class="partial">⚠️ Medium</td></tr>
+          <tr><td class="highlight">Pricing (Monthly)</td><td class="yes">$49–$199</td><td>Free</td><td>$22–$99</td><td>$0–$60</td><td>$8–Custom</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Individual Competitor Profiles -->
+  <div class="subsection-title">Competitor Profiles</div>
+  <div class="grid-2" style="margin-bottom:28px;">
+    <div class="comp-card">
+      <div class="comp-name">Zerodha Streak</div>
+      <div class="comp-desc">India's largest algo platform (2M+ users) — visual strategy builder for Indian stocks only</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div><div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#86efac;margin-bottom:6px;">✅ Strengths</div><div class="pro-con">
+          <div class="pro-con-item pro">✓ 2M+ users (Zerodha ecosystem)</div>
+          <div class="pro-con-item pro">✓ Free (monetizes via brokerage)</div>
+          <div class="pro-con-item pro">✓ Strong brand trust in India</div>
+        </div></div>
+        <div><div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#fca5a5;margin-bottom:6px;">❌ Weaknesses</div><div class="pro-con">
+          <div class="pro-con-item con">✗ Zero crypto support</div>
+          <div class="pro-con-item con">✗ No AI co-pilot</div>
+          <div class="pro-con-item con">✗ India-only markets</div>
+          <div class="pro-con-item con">✗ Closed ecosystem</div>
+        </div></div>
+      </div>
+      <div class="msg-card blue" style="margin-top:12px;font-size:12px;">🎯 <strong>AlgoForge play:</strong> "Streak for Crypto" — target 2M+ Streak users who also hold crypto. Migration offer: import strategies, unlock crypto + AI.</div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-name">3Commas</div>
+      <div class="comp-desc">Popular crypto trading bot platform (500K+ users) — smart trading terminal</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div><div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#86efac;margin-bottom:6px;">✅ Strengths</div><div class="pro-con">
+          <div class="pro-con-item pro">✓ Large user base</div>
+          <div class="pro-con-item pro">✓ Multi-exchange support</div>
+          <div class="pro-con-item pro">✓ DCA bots popular</div>
+        </div></div>
+        <div><div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#fca5a5;margin-bottom:6px;">❌ Weaknesses</div><div class="pro-con">
+          <div class="pro-con-item con">✗ Template-based only</div>
+          <div class="pro-con-item con">✗ No visual canvas</div>
+          <div class="pro-con-item con">✗ No AI assistance</div>
+          <div class="pro-con-item con">✗ Shady reputation (ToS drama)</div>
+        </div></div>
+      </div>
+      <div class="msg-card green" style="margin-top:12px;font-size:12px;">🎯 <strong>Message:</strong> "True strategies. Not templates. With AI that actually helps."</div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-name">TradingView Pine Script</div>
+      <div class="comp-desc">Industry-standard charting platform (50M+ users) — requires Pine Script coding</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div><div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#86efac;margin-bottom:6px;">✅ Strengths</div><div class="pro-con">
+          <div class="pro-con-item pro">✓ 50M+ TradingView users</div>
+          <div class="pro-con-item pro">✓ Industry standard charting</div>
+          <div class="pro-con-item pro">✓ Massive script library</div>
+        </div></div>
+        <div><div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#fca5a5;margin-bottom:6px;">❌ Weaknesses</div><div class="pro-con">
+          <div class="pro-con-item con">✗ Requires Pine Script coding</div>
+          <div class="pro-con-item con">✗ Execution needs separate broker</div>
+          <div class="pro-con-item con">✗ No AI assistance</div>
+          <div class="pro-con-item con">✗ No multi-exchange orchestration</div>
+        </div></div>
+      </div>
+      <div class="msg-card purple" style="margin-top:12px;font-size:12px;">🎯 <strong>Message:</strong> "Love TradingView charts? AlgoForge lets you build the strategies without learning Pine Script."</div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-name">QuantConnect</div>
+      <div class="comp-desc">Cloud-based algo platform for quants — supports Python/C#, institutional infrastructure</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div><div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#86efac;margin-bottom:6px;">✅ Strengths</div><div class="pro-con">
+          <div class="pro-con-item pro">✓ Institutional-grade infra</div>
+          <div class="pro-con-item pro">✓ Multi-asset (stocks, crypto, FX)</div>
+          <div class="pro-con-item pro">✓ Open-source Lean engine</div>
+        </div></div>
+        <div><div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#fca5a5;margin-bottom:6px;">❌ Weaknesses</div><div class="pro-con">
+          <div class="pro-con-item con">✗ Full coding required</div>
+          <div class="pro-con-item con">✗ Extremely complex (PhD-level)</div>
+          <div class="pro-con-item con">✗ No AI assistance</div>
+          <div class="pro-con-item con">✗ Poor UX for beginners</div>
+        </div></div>
+      </div>
+      <div class="msg-card orange" style="margin-top:12px;font-size:12px;">🎯 <strong>Message:</strong> "QuantConnect is for PhDs. AlgoForge is for traders."</div>
+    </div>
+  </div>
+
+  <!-- Market Gaps -->
+  <div class="subsection-title">Market Gaps AlgoForge Fills</div>
+  <div class="grid-2">
+    <div class="card">
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="background:linear-gradient(135deg,rgba(0,102,255,0.08),transparent);border:1px solid rgba(0,102,255,0.15);border-radius:10px;padding:14px;">
+          <div style="font-size:13px;font-weight:700;color:var(--blue-light);margin-bottom:6px;">Gap 1: No-Code + Full Power</div>
+          <div style="font-size:12.5px;color:var(--text-dim);">Streak is no-code but limited logic. QuantConnect is full power but requires coding. <strong>AlgoForge is both.</strong></div>
+        </div>
+        <div style="background:linear-gradient(135deg,rgba(0,255,136,0.08),transparent);border:1px solid rgba(0,255,136,0.15);border-radius:10px;padding:14px;">
+          <div style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:6px;">Gap 2: AI-Native Algo Trading</div>
+          <div style="font-size:12.5px;color:var(--text-dim);">Nobody has integrated AI co-pilots for strategy building. ChatGPT can write code but can't execute. <strong>AlgoForge has end-to-end AI.</strong></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="background:linear-gradient(135deg,rgba(139,92,246,0.08),transparent);border:1px solid rgba(139,92,246,0.15);border-radius:10px;padding:14px;">
+          <div style="font-size:13px;font-weight:700;color:#a78bfa;margin-bottom:6px;">Gap 3: Crypto-First Visual Builder</div>
+          <div style="font-size:12.5px;color:var(--text-dim);">Streak is visual but stock-only. 3Commas is crypto but template-only. <strong>AlgoForge is visual + crypto + custom logic.</strong></div>
+        </div>
+        <div style="background:linear-gradient(135deg,rgba(245,158,11,0.08),transparent);border:1px solid rgba(245,158,11,0.15);border-radius:10px;padding:14px;">
+          <div style="font-size:13px;font-weight:700;color:#fbbf24;margin-bottom:6px;">Gap 4: Community Network Effects</div>
+          <div style="font-size:12.5px;color:var(--text-dim);">Most platforms have closed ecosystems. TradingView has open scripts but requires coding. <strong>AlgoForge has open canvas library with zero coding.</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: 90-DAY TIMELINE
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-timeline">
+  <div class="section-title">90-Day Pre-Launch Timeline</div>
+  <div class="section-subtitle">Phase-by-phase execution plan with weekly milestones and checkboxes</div>
+
+  <!-- Phase overview -->
+  <div class="grid-4" style="margin-bottom:28px;">
+    <div class="card" style="border-top:3px solid var(--blue);text-align:center;">
+      <div style="font-size:22px;margin-bottom:6px;">🏗️</div>
+      <div style="font-weight:700;font-size:13px;">Foundation</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">T-90 to T-61</div>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:6px;">Brand setup, landing page, founder branding, community building</div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--purple);text-align:center;">
+      <div style="font-size:22px;margin-bottom:6px;">🚀</div>
+      <div style="font-weight:700;font-size:13px;">Momentum</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">T-60 to T-31</div>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:6px;">Beta testers, content ramp, influencer research, hype building</div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--orange);text-align:center;">
+      <div style="font-size:22px;margin-bottom:6px;">🔥</div>
+      <div style="font-weight:700;font-size:13px;">Launch Sprint</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">T-30 to T-1</div>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:6px;">Max hype, Product Hunt prep, early access, countdown</div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--green);text-align:center;">
+      <div style="font-size:22px;margin-bottom:6px;">💥</div>
+      <div style="font-weight:700;font-size:13px;">Launch Day</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">T-0</div>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:6px;">All channels firing, influencer storm, PH launch, email blast</div>
+    </div>
+  </div>
+
+  <!-- Phase 1 detailed -->
+  <div class="subsection-title">Phase 1: Foundation (T-90 to T-61)</div>
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;">Week 1–2 — Brand Setup</div>
+      <div id="tl-phase1a"></div>
+    </div>
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;">Week 3–4 — Community & Outreach</div>
+      <div id="tl-phase1b"></div>
+    </div>
+  </div>
+
+  <div class="subsection-title">Phase 2: Momentum (T-60 to T-31)</div>
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;">Week 5–6 — Beta Testers</div>
+      <div id="tl-phase2a"></div>
+    </div>
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;">Week 7–10 — Content & Hype</div>
+      <div id="tl-phase2b"></div>
+    </div>
+  </div>
+
+  <div class="subsection-title">Phase 3: Launch Sprint (T-30 to T-1)</div>
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;">Week 11–12 — Product Hunt + Early Access</div>
+      <div id="tl-phase3a"></div>
+    </div>
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;">Final Week — T-7 to T-1</div>
+      <div id="tl-phase3b"></div>
+    </div>
+  </div>
+
+  <!-- KPI milestones -->
+  <div class="subsection-title">KPI Milestones</div>
+  <div class="card">
+    <div class="scroll-x">
+      <table class="data-table" style="min-width:600px;">
+        <thead><tr><th>Milestone</th><th>Waitlist</th><th>Twitter</th><th>Discord</th><th>Beta Testers</th><th>Influencers</th></tr></thead>
+        <tbody>
+          <tr><td class="highlight">T-60</td><td>1,000</td><td>500 followers</td><td>200 members</td><td>50</td><td>—</td></tr>
+          <tr><td class="highlight">T-30</td><td>3,000</td><td>1,500 followers</td><td>500 members</td><td>100</td><td>10</td></tr>
+          <tr><td class="highlight">Launch Day</td><td class="yes">5,000–10,000</td><td class="yes">2,500 followers</td><td class="yes">1,000 members</td><td class="yes">100</td><td class="yes">15+</td></tr>
+          <tr><td class="highlight">Day 1 Revenue</td><td colspan="5" class="yes">Target: $10K–$20K | Stretch: $30K</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: CONTENT CALENDAR
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-content">
+  <div class="section-title">Content Calendar</div>
+  <div class="section-subtitle">90-day posting schedule across all platforms with hooks and CTAs</div>
+
+  <!-- Weekly rhythm -->
+  <div class="subsection-title">Weekly Content Rhythm</div>
+  <div class="grid-4" style="margin-bottom:24px;">
+    <div class="card" style="border-top:3px solid #1DA1F2;">
+      <div style="font-weight:700;margin-bottom:10px;">🐦 Twitter/X</div>
+      <ul class="bullet-list">
+        <li>Mon: Market insights / trading psychology</li>
+        <li>Tue: Behind-the-scenes build updates</li>
+        <li>Wed: Feature spotlight (with demo)</li>
+        <li>Thu: User success story / testimonial</li>
+        <li>Fri: Viral thread attempt (educational)</li>
+        <li>Sat: Casual/personal (humanize brand)</li>
+        <li>Sun: Community highlight</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:3px solid #FF0000;">
+      <div style="font-weight:700;margin-bottom:10px;">▶️ YouTube</div>
+      <ul class="bullet-list">
+        <li>Tue: Tutorial video</li>
+        <li>Fri: Strategy breakdown / comparison</li>
+        <li>Monthly: BTS vlog / milestone</li>
+      </ul>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:10px;">Goal: 0 → 1,000 subscribers in 90 days</div>
+    </div>
+    <div class="card" style="border-top:3px solid #E1306C;">
+      <div style="font-weight:700;margin-bottom:10px;">📸 Instagram</div>
+      <ul class="bullet-list">
+        <li>3x/week: Educational Reels</li>
+        <li>2x/week: Product demos</li>
+        <li>1x/week: User testimonial</li>
+        <li>Daily: Stories (BTS, polls, Q&A)</li>
+      </ul>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:10px;">Goal: 0 → 5,000 in 90 days</div>
+    </div>
+    <div class="card" style="border-top:3px solid #0077B5;">
+      <div style="font-weight:700;margin-bottom:10px;">💼 LinkedIn (Gaj)</div>
+      <ul class="bullet-list">
+        <li>Mon: Founder insights</li>
+        <li>Wed: Product/growth updates</li>
+        <li>Fri: Team/culture/hiring</li>
+      </ul>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:10px;">Target: VCs, angels, potential hires</div>
+    </div>
+  </div>
+
+  <!-- Month 1 sample calendar -->
+  <div class="subsection-title">Month 1 — Sample Content Schedule</div>
+  <div class="card" style="margin-bottom:24px;">
+    <div class="scroll-x">
+      <table class="data-table" style="min-width:800px;">
+        <thead><tr><th>Day</th><th>Platform</th><th>Type</th><th>Hook</th><th>CTA</th></tr></thead>
+        <tbody>
+          <tr><td class="highlight">Mon W1</td><td>Twitter</td><td>Thread</td><td>"78% of traders have profitable strategies. Only 3% can code them. Here's the gap costing billions..."</td><td>Join waitlist</td></tr>
+          <tr><td class="highlight">Tue W1</td><td>LinkedIn</td><td>Founder post</td><td>"I spent $12K hiring a dev to build a trading bot. It took 6 weeks and broke in 2 days. So I built AlgoForge."</td><td>Follow journey</td></tr>
+          <tr><td class="highlight">Wed W1</td><td>Twitter</td><td>Video</td><td>"Watch me build a trading algorithm in 4 minutes. No code." (demo)</td><td>Waitlist</td></tr>
+          <tr><td class="highlight">Thu W1</td><td>Instagram</td><td>Carousel</td><td>"5 Reasons Manual Trading is Dead in 2026"</td><td>Link in bio</td></tr>
+          <tr><td class="highlight">Fri W1</td><td>Twitter</td><td>Meme</td><td>[Trader staring at charts 3AM] "You: manual. Smart money: sleeping while bots print"</td><td>Like/RT</td></tr>
+          <tr><td class="highlight">Sun W1</td><td>Twitter</td><td>Personal</td><td>"Turned off my alarms for the first time in 3 years. My bot doesn't sleep. I finally can."</td><td>Replies</td></tr>
+          <tr><td class="highlight">Mon W2</td><td>Twitter</td><td>Thread</td><td>"The AI revolution hit coding. Now it's hitting trading. Here's what changes in 6 months..."</td><td>Bookmark</td></tr>
+          <tr><td class="highlight">Tue W2</td><td>YouTube</td><td>Video</td><td>"What is AlgoForge? (2 min explainer)"</td><td>Subscribe</td></tr>
+          <tr><td class="highlight">Wed W2</td><td>Twitter</td><td>Poll</td><td>"What stops you from algo trading? [Can't code / Too expensive / Don't trust bots / Too complex]"</td><td>Vote + quote</td></tr>
+          <tr><td class="highlight">Thu W2</td><td>Reddit</td><td>Value post</td><td>"I analyzed 47 algo trading platforms. Here's what actually matters for execution speed..."</td><td>None (value)</td></tr>
+          <tr><td class="highlight">Fri W2</td><td>Twitter</td><td>Screenshot</td><td>[Canvas interface] "This is what happens when you apply Figma design principles to algo trading"</td><td>Waitlist</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Month 2 viral thread templates -->
+  <div class="subsection-title">High-Viral Thread Templates</div>
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px;">🔥 Template 1 — Contrarian Take</div>
+      <div class="template-box">"Everyone says [popular opinion].
+Here's why they're wrong about algo trading:
+
+[10 tweets with data/insights]"</div>
+      <div style="margin-top:10px;font-size:13px;font-weight:700;margin-bottom:10px;">📊 Template 2 — Case Study</div>
+      <div class="template-box">"I gave 10 traders AlgoForge for 48 hours. Here's what happened...
+
+[Data-driven thread with screenshots]"</div>
+    </div>
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px;">💔 Template 3 — Vulnerability Story</div>
+      <div class="template-box">"I lost $22K on a trading bot that broke.
+Here's what it taught me:
+
+[Vulnerable story with lessons]"</div>
+      <div style="margin-top:10px;font-size:13px;font-weight:700;margin-bottom:10px;">🏆 Template 4 — User Win</div>
+      <div class="template-box">"[User] made $8.4K in 2 weeks with AlgoForge.
+Here's the exact strategy (thread):
+
+[Strategy breakdown with canvas screenshots]"</div>
+    </div>
+  </div>
+
+  <!-- Post-launch campaigns -->
+  <div class="subsection-title">Post-Launch Viral Campaigns</div>
+  <div class="grid-3">
+    <div class="card" style="border-top:3px solid var(--blue);">
+      <div style="font-weight:700;margin-bottom:8px;">🏗️ Build & Share</div>
+      <div style="font-size:12.5px;color:var(--text-dim);margin-bottom:10px;">Challenge: Build a profitable bot, share your canvas. Hashtag: <strong>#AlgoForgeBuild</strong></div>
+      <ul class="bullet-list">
+        <li>Prize: $5K trading capital + Lifetime Pro</li>
+        <li>Duration: 2 weeks</li>
+        <li>Daily highlights of best submissions</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:3px solid var(--green);">
+      <div style="font-weight:700;margin-bottom:8px;">⚔️ Fork Wars</div>
+      <div style="font-size:12.5px;color:var(--text-dim);margin-bottom:10px;">Users compete to improve existing strategies. Most-forked wins.</div>
+      <ul class="bullet-list">
+        <li>Leaderboard updated daily</li>
+        <li>Daily content: standings update</li>
+        <li>Community votes on innovation</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:3px solid var(--purple);">
+      <div style="font-weight:700;margin-bottom:8px;">🤖 AI vs Human</div>
+      <div style="font-size:12.5px;color:var(--text-dim);margin-bottom:10px;">AlgoForge AI co-pilot vs manual trader — 7-day live competition</div>
+      <ul class="bullet-list">
+        <li>Live stream on YouTube</li>
+        <li>Daily P&L updates</li>
+        <li>Final showdown video</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: LAUNCH STRATEGY
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-launch">
+  <div class="section-title">Launch Strategy</div>
+  <div class="section-subtitle">Product Hunt plan, launch day timeline, influencer storm, and giveaway mechanics</div>
+
+  <!-- Product Hunt -->
+  <div class="subsection-title">Product Hunt Plan</div>
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;">📋 Pre-Launch Checklist (T-7)</div>
+      <div id="ph-checklist"></div>
+    </div>
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:12px;">🎯 PH Targets</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;color:var(--text-dim);">Conservative</span>
+          <span class="tag tag-orange">Top 10 of the Day</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;color:var(--text-dim);">Target</span>
+          <span class="tag tag-blue">Top 5 of the Day</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;color:var(--text-dim);">Stretch Goal</span>
+          <span class="tag tag-green">#1 Product of the Day</span>
+        </div>
+      </div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px;">First Comment Template</div>
+      <div class="template-box" style="font-size:11.5px;">"Hey Product Hunt! 👋
+I'm Gaj, founder of AlgoForge.
+
+The problem: I'm a trader. I've had dozens of profitable strategy ideas. But I couldn't code, so I paid developers $12K–$50K per bot. Most broke within weeks.
+
+The insight: The bottleneck isn't creativity — it's the translation layer between human strategy and machine execution.
+
+The solution: Visual canvas + AI co-pilot that understands trading logic natively.
+
+We're live today with:
+• 40+ trading nodes
+• Real-time AI co-pilot (Claude)
+• Institutional-grade backtesting
+• Multi-exchange support (Binance, Bybit, OKX, Hyperliquid)
+• Community canvas library
+
+100+ beta testers built 500+ strategies. Some are already profitable.
+Try it free: [link]"</div>
+    </div>
+  </div>
+
+  <!-- Launch Day Timeline -->
+  <div class="subsection-title">Launch Day Hour-by-Hour</div>
+  <div class="card" style="margin-bottom:24px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;">
+      <div>
+        <div class="launch-step"><div class="launch-time">12:01 AM PST</div><div class="launch-action">Product Hunt goes live. Post first comment within 60 seconds. Team upvotes within first hour.</div></div>
+        <div class="launch-step"><div class="launch-time">6:00 AM EST</div><div class="launch-action">Launch tweet from @AlgoForge: "AlgoForge is live 🚀 — Build trading algorithms in minutes. No code." + demo video pinned.</div></div>
+        <div class="launch-step"><div class="launch-time">6:05 AM EST</div><div class="launch-action">Gaj founder thread (15 tweets): emotional origin story → product → CTA.</div></div>
+        <div class="launch-step"><div class="launch-time">6:15 AM EST</div><div class="launch-action">Instagram launch post + carousel. LinkedIn professional launch post.</div></div>
+        <div class="launch-step"><div class="launch-time">7:00 AM EST</div><div class="launch-action">Email blast to full waitlist (5K–10K). Subject: "🚀 AlgoForge is live". Early access link.</div></div>
+        <div class="launch-step"><div class="launch-time">8:00 AM EST</div><div class="launch-action">Tier 3 influencers (10K–50K) post their tweets. Reddit posts go live: r/algotrading, r/SaaS.</div></div>
+      </div>
+      <div style="border-left:1px solid var(--border);padding-left:0;">
+        <div class="launch-step" style="padding-left:20px;"><div class="launch-time">9:00 AM EST</div><div class="launch-action">YouTube launch video premiere. Discord @everyone announcement.</div></div>
+        <div class="launch-step" style="padding-left:20px;"><div class="launch-time">10:00 AM EST</div><div class="launch-action">Tier 2 influencers (50K–100K) post. Respond to every comment/mention on Twitter.</div></div>
+        <div class="launch-step" style="padding-left:20px;"><div class="launch-time">11:00 AM EST</div><div class="launch-action">Tweet signup milestone: "100 users in 5 hours!" — momentum signal.</div></div>
+        <div class="launch-step" style="padding-left:20px;"><div class="launch-time">12:00 PM EST</div><div class="launch-action">Twitter Spaces: "AlgoForge Launch Party" — live demo, Q&A, giveaway 3 months free Pro.</div></div>
+        <div class="launch-step" style="padding-left:20px;"><div class="launch-time">6:00 PM EST</div><div class="launch-action">Tier 1 influencers (100K+) post. Peak visibility window.</div></div>
+        <div class="launch-step" style="padding-left:20px;"><div class="launch-time">8:00 PM EST</div><div class="launch-action">Discord live workshop: "Build your first bot". Day recap tweet: stats + thank you.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Giveaway + Referral -->
+  <div class="grid-2">
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:14px;">🎁 Launch Week Giveaway</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:12px;padding:10px;background:linear-gradient(135deg,rgba(245,158,11,0.1),transparent);border-radius:8px;border:1px solid rgba(245,158,11,0.2);">
+          <div style="font-size:20px;">🥇</div>
+          <div><div style="font-weight:700;font-size:13px;">1st Place</div><div style="font-size:12px;color:var(--text-dim);">$10,000 trading capital + Lifetime Enterprise</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid var(--border);">
+          <div style="font-size:20px;">🥈</div>
+          <div><div style="font-weight:700;font-size:13px;">2nd Place</div><div style="font-size:12px;color:var(--text-dim);">$5,000 + 1 year Pro</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid var(--border);">
+          <div style="font-size:20px;">🥉</div>
+          <div><div style="font-weight:700;font-size:13px;">3rd Place</div><div style="font-size:12px;color:var(--text-dim);">$2,500 + 6 months Pro</div></div>
+        </div>
+      </div>
+      <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--text-muted);">ENTRY METHODS</div>
+      <ul class="bullet-list">
+        <li>Sign up for AlgoForge (1 entry)</li>
+        <li>Build a strategy (3 entries)</li>
+        <li>Share on Twitter with #AlgoForge (2 entries)</li>
+        <li>Join Discord (1 entry)</li>
+        <li>Invite a friend (5 entries each)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:14px;">🔗 Viral Referral Rewards</div>
+      <div class="scroll-x">
+        <table class="data-table">
+          <thead><tr><th>Referrals</th><th>Your Reward</th><th>Friend Gets</th></tr></thead>
+          <tbody>
+            <tr><td>1–2</td><td>1 month Pro free</td><td>2 weeks Pro</td></tr>
+            <tr><td>3–9</td><td class="yes">3 months Pro free</td><td>1 month Pro</td></tr>
+            <tr><td>10–24</td><td class="yes">6 months + 20% lifetime off</td><td>2 months Pro</td></tr>
+            <tr><td>25–49</td><td class="yes">1 year Pro + founder badge</td><td>3 months Pro</td></tr>
+            <tr><td>50–99</td><td class="yes">Lifetime Pro</td><td>6 months Pro</td></tr>
+            <tr><td>100+</td><td class="yes">Lifetime Enterprise + rev share</td><td>1 year Pro</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: POST-LAUNCH GROWTH
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-growth">
+  <div class="section-title">Post-Launch Growth Engine</div>
+  <div class="section-subtitle">Retention sequences, referral loops, community flywheel, and churn prevention</div>
+
+  <!-- Onboarding -->
+  <div class="subsection-title">Onboarding & Activation</div>
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;">📧 Day 0–7 Email Sequence</div>
+      <div class="timeline">
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-label">Day 0 — Immediate</div>
+          <div class="timeline-content">"Welcome to AlgoForge! Start here" — 2-min tutorial video + "Build Your First Bot" button + Discord link</div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-label">Day 0 + 4h — If No Activity</div>
+          <div class="timeline-content">"Need help getting started?" — 3 most popular starter strategies (one-click fork) + book 1:1 call</div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-label">Day 1</div>
+          <div class="timeline-content">"You're one bot away from automation" — social proof + simplest template + live workshop link</div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-label">Day 3</div>
+          <div class="timeline-content">"The AI co-pilot can do this..." — advanced capabilities + example prompts</div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot green"></div>
+          <div class="timeline-label">Day 7</div>
+          <div class="timeline-content">Week 1 recap + performance summary + upgrade offer if on free plan</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;">🎯 Power User Milestones</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div class="launch-step" style="padding:10px 0;">
+          <div class="launch-time" style="width:120px;">5 strategies</div>
+          <div class="launch-action">"Builder" badge + feature in community</div>
+        </div>
+        <div class="launch-step" style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.04);">
+          <div class="launch-time" style="width:120px;">First profitable backtest</div>
+          <div class="launch-action">Auto-generate shareable image → push to social</div>
+        </div>
+        <div class="launch-step" style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.04);">
+          <div class="launch-time" style="width:120px;">10 backtests</div>
+          <div class="launch-action">Advanced nodes unlocked</div>
+        </div>
+        <div class="launch-step" style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.04);">
+          <div class="launch-time" style="width:120px;">First live deploy</div>
+          <div class="launch-action">"Live Trader" badge</div>
+        </div>
+        <div class="launch-step" style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.04);">
+          <div class="launch-time" style="width:120px;">30 days active</div>
+          <div class="launch-action">20% off Pro forever (loyalty discount)</div>
+        </div>
+        <div class="launch-step" style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.04);">
+          <div class="launch-time" style="width:120px;">Month 6</div>
+          <div class="launch-action">Invite to affiliate program + blog interview</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Community flywheel -->
+  <div class="subsection-title">Community Flywheel</div>
+  <div class="card" style="margin-bottom:24px;">
+    <div style="display:flex;align-items:center;gap:0;flex-wrap:wrap;justify-content:center;padding:10px 0;">
+      <div style="text-align:center;padding:16px 20px;">
+        <div style="font-size:24px;margin-bottom:6px;">🤝</div>
+        <div style="font-size:13px;font-weight:700;">User Joins</div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">Accesses canvas library</div>
+      </div>
+      <div style="font-size:20px;color:var(--blue);padding:0 8px;">→</div>
+      <div style="text-align:center;padding:16px 20px;">
+        <div style="font-size:24px;margin-bottom:6px;">🏗️</div>
+        <div style="font-size:13px;font-weight:700;">Builds Strategy</div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">Optionally shares</div>
+      </div>
+      <div style="font-size:20px;color:var(--blue);padding:0 8px;">→</div>
+      <div style="text-align:center;padding:16px 20px;">
+        <div style="font-size:24px;margin-bottom:6px;">🏆</div>
+        <div style="font-size:13px;font-weight:700;">Gets Forked</div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">Dopamine + status</div>
+      </div>
+      <div style="font-size:20px;color:var(--blue);padding:0 8px;">→</div>
+      <div style="text-align:center;padding:16px 20px;">
+        <div style="font-size:24px;margin-bottom:6px;">⭐</div>
+        <div style="font-size:13px;font-weight:700;">Top Strategies Rise</div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">Featured on homepage</div>
+      </div>
+      <div style="font-size:20px;color:var(--green);padding:0 8px;">→</div>
+      <div style="text-align:center;padding:16px 20px;">
+        <div style="font-size:24px;margin-bottom:6px;">🌱</div>
+        <div style="font-size:13px;font-weight:700;">New Users Join</div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:3px;">See thriving library → repeat</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Churn prevention -->
+  <div class="subsection-title">Churn Prevention Playbook</div>
+  <div class="card">
+    <div class="scroll-x">
+      <table class="data-table" style="min-width:600px;">
+        <thead><tr><th>Signal</th><th>Trigger</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td class="highlight">7 days inactive</td><td>No login</td><td>Email: "We miss you! Here's what's new..." + 1-week Pro trial</td></tr>
+          <tr><td class="highlight">14 days inactive</td><td>No new strategy</td><td>Personal email from founder + offer 1:1 call</td></tr>
+          <tr><td class="highlight">Cancellation attempt</td><td>Cancel clicked</td><td>Exit survey + save offer: 50% off for 3 months</td></tr>
+          <tr><td class="highlight">Support frustration</td><td>Negative ticket</td><td>Escalate to founder, priority support, apology credit</td></tr>
+          <tr><td class="highlight">Month 1 post-churn</td><td>Win-back</td><td>"We've improved [their pain point]"</td></tr>
+          <tr><td class="highlight">Month 3 post-churn</td><td>Win-back</td><td>"New features you asked for are live"</td></tr>
+          <tr><td class="highlight">Month 6 post-churn</td><td>Win-back</td><td>"Come back: 3 months free"</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: PAID ADS
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-paidads">
+  <div class="section-title">Paid Marketing</div>
+  <div class="section-subtitle">Channel-by-channel strategy, ad creative templates, and budget allocation</div>
+
+  <!-- Budget allocation -->
+  <div class="subsection-title">Monthly Budget Allocation</div>
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;color:var(--blue-light);margin-bottom:14px;">💼 Standard Budget ($27,300/mo)</div>
+      <div class="budget-item"><div class="budget-channel">🔍 Google Search</div><div class="budget-amount">$10,000</div><div class="budget-cac">~$65 CAC</div></div>
+      <div class="budget-item"><div class="budget-channel">📘 Meta Ads</div><div class="budget-amount">$6,000</div><div class="budget-cac">~$70 CAC</div></div>
+      <div class="budget-item"><div class="budget-channel">▶️ YouTube Ads</div><div class="budget-amount">$3,000</div><div class="budget-cac">~$80 CAC</div></div>
+      <div class="budget-item"><div class="budget-channel">🤝 Influencers</div><div class="budget-amount">$5,000</div><div class="budget-cac">Varies</div></div>
+      <div class="budget-item"><div class="budget-channel">🐦 Twitter Ads</div><div class="budget-amount">$1,500</div><div class="budget-cac">~$50 CAC</div></div>
+      <div class="budget-item"><div class="budget-channel">📱 Reddit Ads</div><div class="budget-amount">$1,800</div><div class="budget-cac">~$60 CAC</div></div>
+      <div style="border-top:1px solid var(--border-bright);margin-top:12px;padding-top:12px;display:flex;justify-content:space-between;">
+        <div style="font-weight:700;">Total / Avg CAC</div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--green);">$27,300 / ~$70</div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;color:var(--green);margin-bottom:10px;">🌱 Lean Budget ($6,000/mo)</div>
+      <div class="budget-item"><div class="budget-channel">🔍 Google Search (high intent)</div><div class="budget-amount">$3,000</div><div class="budget-cac"></div></div>
+      <div class="budget-item"><div class="budget-channel">📘 Meta Retargeting (warm)</div><div class="budget-amount">$1,500</div><div class="budget-cac"></div></div>
+      <div class="budget-item"><div class="budget-channel">🤝 Micro-Influencers</div><div class="budget-amount">$1,500</div><div class="budget-cac"></div></div>
+      <div class="divider"></div>
+      <div style="font-size:14px;font-weight:700;color:var(--orange);margin-bottom:10px;">🚀 Aggressive Budget ($75,000/mo)</div>
+      <div class="budget-item"><div class="budget-channel">📘 Meta Ads</div><div class="budget-amount">$15,000</div><div class="budget-cac"></div></div>
+      <div class="budget-item"><div class="budget-channel">🔍 Google Ads</div><div class="budget-amount">$25,000</div><div class="budget-cac"></div></div>
+      <div class="budget-item"><div class="budget-channel">▶️ YouTube Ads</div><div class="budget-amount">$10,000</div><div class="budget-cac"></div></div>
+      <div class="budget-item"><div class="budget-channel">🤝 Influencers</div><div class="budget-amount">$20,000</div><div class="budget-cac"></div></div>
+      <div class="budget-item"><div class="budget-channel">Reddit + Twitter</div><div class="budget-amount">$5,000</div><div class="budget-cac"></div></div>
+    </div>
+  </div>
+
+  <!-- Google Ads keywords -->
+  <div class="subsection-title">Google Search — Target Keywords</div>
+  <div class="card" style="margin-bottom:24px;">
+    <div class="scroll-x">
+      <table class="data-table" style="min-width:600px;">
+        <thead><tr><th>Keyword</th><th>Intent</th><th>Bid</th><th>Priority</th></tr></thead>
+        <tbody>
+          <tr><td class="highlight">algo trading platform</td><td>High</td><td>$4–6</td><td>★★★★☆</td></tr>
+          <tr><td class="highlight">crypto trading bot builder</td><td>Very High</td><td>$6–8</td><td>★★★★★</td></tr>
+          <tr><td class="highlight">no code algo trading</td><td>Very High</td><td>$7–10</td><td>★★★★★</td></tr>
+          <tr><td class="highlight">zerodha streak alternative</td><td>Very High</td><td>$3–5</td><td>★★★★★</td></tr>
+          <tr><td class="highlight">build trading bot without coding</td><td>Very High</td><td>$6–9</td><td>★★★★★</td></tr>
+          <tr><td class="highlight">automated trading software</td><td>High</td><td>$5–7</td><td>★★★★☆</td></tr>
+          <tr><td class="highlight">visual algo trading</td><td>Medium</td><td>$3–4</td><td>★★★☆☆</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Ad copy templates -->
+  <div class="subsection-title">Google Ad Copy Templates</div>
+  <div class="grid-3">
+    <div class="card">
+      <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">Ad 1 — Direct</div>
+      <div style="font-size:14px;font-weight:700;color:var(--blue-light);margin-bottom:4px;">Build Trading Bots in 4 Minutes</div>
+      <div style="font-size:13px;font-weight:600;margin-bottom:4px;">Visual Algo Trading with AI</div>
+      <div style="font-size:13px;color:var(--green);margin-bottom:8px;">No Code Required | Try Free</div>
+      <div style="font-size:12px;color:var(--text-dim);">"Drag nodes. Deploy strategies. AlgoForge makes algo trading accessible. Start your first bot today."</div>
+    </div>
+    <div class="card">
+      <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">Ad 2 — Comparison</div>
+      <div style="font-size:14px;font-weight:700;color:var(--blue-light);margin-bottom:4px;">Better Than Zerodha Streak</div>
+      <div style="font-size:13px;font-weight:600;margin-bottom:4px;">Visual Algo Trading for Crypto</div>
+      <div style="font-size:13px;color:var(--green);margin-bottom:8px;">AI Co-Pilot Included</div>
+      <div style="font-size:12px;color:var(--text-dim);">"Love Streak? AlgoForge brings that simplicity to crypto + advanced logic. 40+ nodes. Institutional execution."</div>
+    </div>
+    <div class="card">
+      <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">Ad 3 — Problem-Aware</div>
+      <div style="font-size:14px;font-weight:700;color:var(--blue-light);margin-bottom:4px;">Can't Code? Build Algos Anyway.</div>
+      <div style="font-size:13px;font-weight:600;margin-bottom:4px;">AlgoForge: Visual Trading Bots</div>
+      <div style="font-size:13px;color:var(--green);margin-bottom:8px;">Free Trial | No Credit Card</div>
+      <div style="font-size:12px;color:var(--text-dim);">"78% of traders can't code their strategies. AlgoForge removes the barrier. Visual canvas + AI. Live in minutes."</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: ORGANIC GROWTH
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-organic">
+  <div class="section-title">Organic Growth</div>
+  <div class="section-subtitle">SEO strategy, founder-led growth on Twitter/LinkedIn, and community playbook</div>
+
+  <div class="grid-2" style="margin-bottom:24px;">
+    <!-- SEO -->
+    <div class="card">
+      <div style="font-size:16px;font-weight:700;margin-bottom:14px;">🔍 SEO Strategy</div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--blue-light);">Priority Articles</div>
+      <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:14px;">
+        <div style="background:rgba(255,255,255,0.04);border-radius:6px;padding:8px 10px;font-size:12px;"><strong>P1:</strong> "Best Algo Trading Platforms 2026 (Ranked)" — KD 55, very high intent</div>
+        <div style="background:rgba(255,255,255,0.04);border-radius:6px;padding:8px 10px;font-size:12px;"><strong>P1:</strong> "AlgoForge vs Zerodha Streak" — KD 10, very high intent, easy win</div>
+        <div style="background:rgba(255,255,255,0.04);border-radius:6px;padding:8px 10px;font-size:12px;"><strong>P1:</strong> "How to Build a Trading Bot (No Coding)" — KD 20</div>
+        <div style="background:rgba(255,255,255,0.04);border-radius:6px;padding:8px 10px;font-size:12px;"><strong>P2:</strong> "AlgoForge vs 3Commas: Full Comparison 2026"</div>
+        <div style="background:rgba(255,255,255,0.04);border-radius:6px;padding:8px 10px;font-size:12px;"><strong>P2:</strong> "10 Best Crypto Trading Strategies (With Bots)"</div>
+      </div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--green);">Long-Tail Goldmines</div>
+      <ul class="bullet-list">
+        <li>"no code algo trading" — 480/mo, KD 25</li>
+        <li>"zerodha streak alternative crypto" — 170/mo, KD 10</li>
+        <li>"drag and drop algo trading" — 110/mo, KD 15</li>
+        <li>"visual algo trading" — 210/mo, KD 15</li>
+      </ul>
+    </div>
+
+    <!-- Twitter growth plan -->
+    <div class="card">
+      <div style="font-size:16px;font-weight:700;margin-bottom:14px;">🐦 Twitter Growth: 0 → 10K in 90 Days</div>
+      <div class="timeline">
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-label">Day 1–30 — Foundation</div>
+          <div class="timeline-content">3 tweets/day. Reply to 50 algo trading tweets. Educational threads 2x/week. Follow 20 relevant accounts/day. Target: 1,000 followers.</div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-label">Day 31–60 — Momentum</div>
+          <div class="timeline-content">4–5 tweets/day. 2–3 viral thread attempts/week. Giveaways. Influencer engagement (reply within 1 min). Target: 3,000 followers.</div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot green"></div>
+          <div class="timeline-label">Day 61–90 — Scale</div>
+          <div class="timeline-content">5–7 tweets/day. Twitter Spaces 2x/week. User success stories. Co-host with influencers. Promote best threads ($50/thread). Target: 10,000 followers.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Discord + Reddit -->
+  <div class="grid-2">
+    <div class="card">
+      <div style="font-size:16px;font-weight:700;margin-bottom:14px;">🎮 Discord Structure</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:8px;">Public Channels</div>
+          <ul class="bullet-list">
+            <li>#welcome</li>
+            <li>#announcements</li>
+            <li>#general-chat</li>
+            <li>#strategy-ideas</li>
+            <li>#ai-copilot-tips</li>
+            <li>#success-stories</li>
+            <li>#feature-requests</li>
+          </ul>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--green);margin-bottom:8px;">Pro/Enterprise Only</div>
+          <ul class="bullet-list">
+            <li>#pro-strategies</li>
+            <li>#vip-chat (founder access)</li>
+            <li>#alpha-leaks</li>
+          </ul>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-top:12px;margin-bottom:8px;">Weekly Events</div>
+          <ul class="bullet-list">
+            <li>Wed AMA (founder)</li>
+            <li>Fri Demo (live build)</li>
+            <li>Sun Recap</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:16px;font-weight:700;margin-bottom:14px;">🟠 Reddit Strategy</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:12px;font-style:italic;">Rule: Value-first. Zero self-promotion in posts. Only mention AlgoForge if directly asked.</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="background:rgba(255,102,0,0.08);border:1px solid rgba(255,102,0,0.2);border-radius:8px;padding:10px;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:4px;">r/algotrading (150K members)</div>
+          <div style="font-size:12px;color:var(--text-dim);">Primary target. Answer questions, post backtested strategy analyses. Build credibility over weeks before any product mention.</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);border-radius:8px;padding:10px;font-size:12px;color:var(--text-dim);">r/CryptoCurrency (8M), r/CryptoMarkets (2M), r/Daytrading (400K) — daily thread participation</div>
+        <div style="background:rgba(255,255,255,0.04);border-radius:8px;padding:10px;font-size:12px;color:var(--text-dim);">r/SaaS, r/Entrepreneur — founder journey posts (monthly AMA after credibility built)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: INFLUENCERS
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-influencers">
+  <div class="section-title">Influencer & Partnership Strategy</div>
+  <div class="section-subtitle">Tier-by-tier approach, outreach scripts, ambassador program, and community deals</div>
+
+  <div class="subsection-title">Influencer Tiers</div>
+  <div class="grid-4" style="margin-bottom:24px;">
+    <div class="card" style="border-top:3px solid var(--text-muted);">
+      <div style="font-weight:700;margin-bottom:6px;">Nano (1K–10K)</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">High engagement, authentic</div>
+      <ul class="bullet-list">
+        <li>Free Pro account ($99/mo)</li>
+        <li>25% lifetime rev share</li>
+        <li>1 post expected</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:3px solid var(--blue);">
+      <div style="font-weight:700;margin-bottom:6px;">Micro (10K–50K)</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">Established credibility</div>
+      <ul class="bullet-list">
+        <li>Free Enterprise + 30% rev share</li>
+        <li>$500–$1,500 flat option</li>
+        <li>1–2 videos + mentions</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:3px solid var(--green);">
+      <div style="font-weight:700;margin-bottom:6px;">Mid (50K–250K)</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">Massive reach</div>
+      <ul class="bullet-list">
+        <li>$2,000–$5,000 flat OR 30% rev share</li>
+        <li>Free Enterprise + $500 capital</li>
+        <li>1 dedicated video + 3 threads</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:3px solid var(--orange);">
+      <div style="font-weight:700;margin-bottom:6px;">Mega (250K+)</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">Category-defining</div>
+      <ul class="bullet-list">
+        <li>$10K–$20K OR equity conversation</li>
+        <li>Custom integration possible</li>
+        <li>Advisory role + co-branding</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:12px;">📩 DM Outreach Template</div>
+      <div class="template-box">"Hey [Name]! 👋
+
+Loved your recent [post/video] on [topic]. The part about [specific insight] especially resonated.
+
+I'm building AlgoForge: visual algo trading with AI. Removes the coding barrier entirely.
+
+Your audience seems like a perfect fit. Any interest in checking it out?
+
+Happy to offer early access + rev share if you end up liking it. No pressure either way!
+
+[Demo link]
+Gaj"</div>
+    </div>
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:12px;">📧 Email Template</div>
+      <div class="template-box">"Hi [Name],
+
+I'm Gaj, founder of AlgoForge — visual algo trading, 12,000+ traders in 90 days.
+
+Why I'm reaching out: I've been following your work on [platform]. Your audience of [description] is exactly who we built AlgoForge for.
+
+What makes us different:
+• First visual algo platform with AI co-pilot
+• 40+ trading nodes (vs competitors' 12)
+• Real-time backtesting + institutional execution
+• 10K+ strategies in community library
+
+Traction: $500K+ traded, 4.9/5 rating
+
+Partnership options: sponsored content, affiliate (30% rev share), or co-created content.
+
+Would you be open to a quick call?
+[Calendly link]
+
+P.S. Happy to send early access with no strings."</div>
+    </div>
+  </div>
+
+  <!-- Ambassador program -->
+  <div class="subsection-title">Ambassador Program</div>
+  <div class="grid-2">
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;">🎖️ Requirements & Benefits</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:8px;">Requirements</div>
+          <ul class="bullet-list">
+            <li>1,000+ followers any platform OR active in trading community</li>
+            <li>4 pieces content/month</li>
+            <li>Invite min 10 users/month</li>
+            <li>Provide product feedback</li>
+          </ul>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--green);margin-bottom:8px;">Benefits</div>
+          <ul class="bullet-list">
+            <li>Free Pro account (lifetime)</li>
+            <li>25% lifetime rev share</li>
+            <li>Early feature access</li>
+            <li>Direct Telegram with founder</li>
+            <li>Exclusive merch + badge</li>
+            <li>Featured on website</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;">💰 Content Bounty Program</div>
+      <div class="scroll-x">
+        <table class="data-table">
+          <thead><tr><th>Content Type</th><th>Reward</th></tr></thead>
+          <tbody>
+            <tr><td>Tutorial video (10+ min)</td><td class="yes">3 months Pro</td></tr>
+            <tr><td>Twitter thread (viral &gt;10K)</td><td class="yes">1 month Pro</td></tr>
+            <tr><td>Blog post (1,500+ words)</td><td class="yes">2 months Pro</td></tr>
+            <tr><td>Strategy template (50+ forks)</td><td class="yes">6 months Pro</td></tr>
+            <tr><td>YouTube review (5+ min)</td><td class="yes">1 year Pro</td></tr>
+            <tr><td>Case study (bot performance)</td><td class="yes">6 months Pro</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: PSYCHOLOGY
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-psychology">
+  <div class="section-title">Psychological Marketing</div>
+  <div class="section-subtitle">Behavioral triggers, dopamine loops, trust-building phases, and habit formation</div>
+
+  <div class="grid-3" style="margin-bottom:24px;">
+    <div class="card" style="border-top:3px solid var(--red);">
+      <div style="font-weight:700;margin-bottom:8px;">😰 Loss Aversion</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;font-style:italic;">People fear losing more than they desire gaining</div>
+      <ul class="bullet-list">
+        <li>"Don't lose another trade to emotion"</li>
+        <li>"Your edge expires while you learn Python"</li>
+        <li>Show opportunity cost in messaging</li>
+        <li>Time-sensitive: "Lock in founder pricing"</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:3px solid var(--blue);">
+      <div style="font-weight:700;margin-bottom:8px;">👥 Social Proof</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;font-style:italic;">People follow the crowd</div>
+      <ul class="bullet-list">
+        <li>"Join 12,000+ algo traders"</li>
+        <li>Testimonials with real names + P&L</li>
+        <li>"Trending" badges on top strategies</li>
+        <li>Influencer endorsements</li>
+        <li>"As seen on TechCrunch"</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:3px solid var(--purple);">
+      <div style="font-weight:700;margin-bottom:8px;">🏛️ Authority</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;font-style:italic;">People trust experts</div>
+      <ul class="bullet-list">
+        <li>Founder credentials (ex-trader)</li>
+        <li>"Analyzed 10,000+ trading bots"</li>
+        <li>Binance/Bybit integrations signal</li>
+        <li>Deep technical tutorials</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:3px solid var(--orange);">
+      <div style="font-weight:700;margin-bottom:8px;">⏰ Scarcity</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;font-style:italic;">Limited availability increases desire</div>
+      <ul class="bullet-list">
+        <li>"First 1,000 get lifetime discount"</li>
+        <li>"Early access closes in 48 hours"</li>
+        <li>"Only 50 spots left in beta"</li>
+        <li>⚠️ Avoid fake scarcity — users can tell</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:3px solid var(--green);">
+      <div style="font-weight:700;margin-bottom:8px;">🎁 Reciprocity</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;font-style:italic;">Give first, ask later</div>
+      <ul class="bullet-list">
+        <li>Free strategy templates (no gate)</li>
+        <li>Educational content (ungated)</li>
+        <li>Generous free plan</li>
+        <li>Founder replies to every DM</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:3px solid #ec4899;">
+      <div style="font-weight:700;margin-bottom:8px;">🪪 Identity</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;font-style:italic;">People act consistent with their identity</div>
+      <ul class="bullet-list">
+        <li>"You're an algo trader now" (after first bot)</li>
+        <li>Badges: "Founder Member", "Top Builder"</li>
+        <li>Public sharing creates commitment</li>
+        <li>Leaderboards fuel competitive identity</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Dopamine Loops -->
+  <div class="subsection-title">Dopamine Loops</div>
+  <div class="grid-3">
+    <div class="card" style="background:linear-gradient(135deg,rgba(0,102,255,0.08),transparent);">
+      <div style="font-size:13px;font-weight:700;color:var(--blue-light);margin-bottom:12px;">Loop 1 — Build → Test → Deploy</div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-dim);">
+        <div style="display:flex;gap:8px;"><span style="color:var(--blue);font-weight:700;">Trigger</span> Strategy idea</div>
+        <div style="display:flex;gap:8px;"><span style="color:var(--blue);font-weight:700;">Action</span> Build on canvas (easy, visual)</div>
+        <div style="display:flex;gap:8px;"><span style="color:var(--green);font-weight:700;">Reward</span> Instant backtest results</div>
+        <div style="display:flex;gap:8px;"><span style="color:var(--orange);font-weight:700;">Craving</span> Deploy live (bigger hit)</div>
+      </div>
+      <div style="margin-top:12px;font-size:11px;color:var(--text-muted);">Optimize: make backtesting &lt;5 seconds. Visual confetti on profitable result. "Deploy now?" prompt.</div>
+    </div>
+    <div class="card" style="background:linear-gradient(135deg,rgba(0,255,136,0.06),transparent);">
+      <div style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:12px;">Loop 2 — Deploy → Monitor → Profit</div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-dim);">
+        <div style="display:flex;gap:8px;"><span style="color:var(--blue);font-weight:700;">Trigger</span> Bot goes live</div>
+        <div style="display:flex;gap:8px;"><span style="color:var(--blue);font-weight:700;">Action</span> Compulsive dashboard checking</div>
+        <div style="display:flex;gap:8px;"><span style="color:var(--green);font-weight:700;">Reward</span> P&L notification</div>
+        <div style="display:flex;gap:8px;"><span style="color:var(--orange);font-weight:700;">Craving</span> Build another bot to diversify</div>
+      </div>
+      <div style="margin-top:12px;font-size:11px;color:var(--text-muted);">Optimize: push profit alerts, daily summary emails, performance graphs (visual satisfaction).</div>
+    </div>
+    <div class="card" style="background:linear-gradient(135deg,rgba(139,92,246,0.06),transparent);">
+      <div style="font-size:13px;font-weight:700;color:#a78bfa;margin-bottom:12px;">Loop 3 — Share → Get Forked → Status</div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-dim);">
+        <div style="display:flex;gap:8px;"><span style="color:var(--blue);font-weight:700;">Trigger</span> Great strategy built</div>
+        <div style="display:flex;gap:8px;"><span style="color:var(--blue);font-weight:700;">Action</span> Share to community library</div>
+        <div style="display:flex;gap:8px;"><span style="color:var(--green);font-weight:700;">Reward</span> "X people forked your strategy"</div>
+        <div style="display:flex;gap:8px;"><span style="color:var(--orange);font-weight:700;">Craving</span> Build more, gain more status</div>
+      </div>
+      <div style="margin-top:12px;font-size:11px;color:var(--text-muted);">Optimize: instant notifications, leaderboard, badges, feature top creators publicly.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: KPIs
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-kpis">
+  <div class="section-title">KPI Dashboard</div>
+  <div class="section-subtitle">North star metric, full funnel targets, and monthly revenue milestones</div>
+
+  <!-- North star -->
+  <div class="card" style="margin-bottom:24px;background:linear-gradient(135deg,rgba(0,255,136,0.08),rgba(0,102,255,0.05));border-color:rgba(0,255,136,0.2);padding:28px;text-align:center;">
+    <div style="font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;">North Star Metric</div>
+    <div style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:800;color:var(--green);margin-bottom:8px;">Active Bots Deployed (Weekly)</div>
+    <div style="font-size:13px;color:var(--text-dim);">Indicates product value, engagement, and retention. If this grows, everything else follows.</div>
+    <div style="display:flex;justify-content:center;gap:32px;margin-top:20px;">
+      <div style="text-align:center;"><div style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;">500</div><div style="font-size:11px;color:var(--text-muted);">Month 1</div></div>
+      <div style="text-align:center;"><div style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;">2,000</div><div style="font-size:11px;color:var(--text-muted);">Month 3</div></div>
+      <div style="text-align:center;"><div style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;">10,000</div><div style="font-size:11px;color:var(--text-muted);">Month 6</div></div>
+      <div style="text-align:center;"><div style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;color:var(--green);">50,000</div><div style="font-size:11px;color:var(--text-muted);">Month 12</div></div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:24px;">
+    <!-- Acquisition -->
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;color:var(--blue-light);">📥 Acquisition</div>
+      <div class="kpi-row"><div class="kpi-name">CAC (Cost to Acquire Customer)</div><div class="kpi-target">&lt;$80</div></div>
+      <div class="kpi-row"><div class="kpi-name">Weekly Signups</div><div class="kpi-target">500/week</div></div>
+      <div class="kpi-row"><div class="kpi-name">Signup → Paid Conversion</div><div class="kpi-target">10–15%</div></div>
+      <div class="kpi-row"><div class="kpi-name">Viral Coefficient</div><div class="kpi-target">&gt;0.3</div></div>
+      <div class="kpi-row"><div class="kpi-name">Organic Traffic (M6)</div><div class="kpi-target">50% of total</div></div>
+      <div style="margin-top:14px;font-size:14px;font-weight:700;margin-bottom:10px;color:var(--green);">🎯 Activation</div>
+      <div class="kpi-row"><div class="kpi-name">Time to First Bot</div><div class="kpi-target">&lt;24h (80%)</div></div>
+      <div class="kpi-row"><div class="kpi-name">Aha Moment (backtest in 48h)</div><div class="kpi-target">&gt;60%</div></div>
+      <div class="kpi-row"><div class="kpi-name">Onboarding Completion</div><div class="kpi-target">&gt;70%</div></div>
+    </div>
+    <!-- Retention & Revenue -->
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;color:var(--purple);">🔄 Retention</div>
+      <div class="kpi-row"><div class="kpi-name">Day 1 Retention</div><div class="kpi-target">&gt;40%</div></div>
+      <div class="kpi-row"><div class="kpi-name">Day 7 Retention</div><div class="kpi-target">&gt;30%</div></div>
+      <div class="kpi-row"><div class="kpi-name">Day 30 Retention</div><div class="kpi-target">&gt;20%</div></div>
+      <div class="kpi-row"><div class="kpi-name">Monthly Churn Rate</div><div class="kpi-target">&lt;5%</div></div>
+      <div class="kpi-row"><div class="kpi-name">Net Revenue Retention</div><div class="kpi-target">&gt;100%</div></div>
+      <div class="kpi-row"><div class="kpi-name">DAU/MAU Ratio (stickiness)</div><div class="kpi-target">&gt;0.4</div></div>
+      <div style="margin-top:14px;font-size:14px;font-weight:700;margin-bottom:10px;color:var(--orange);">💰 Revenue</div>
+      <div class="kpi-row"><div class="kpi-name">MRR (Month 6)</div><div class="kpi-target">$50K</div></div>
+      <div class="kpi-row"><div class="kpi-name">ARR (Month 12)</div><div class="kpi-target">$600K</div></div>
+      <div class="kpi-row"><div class="kpi-name">ARPU</div><div class="kpi-target">$50–80/mo</div></div>
+      <div class="kpi-row"><div class="kpi-name">LTV:CAC Ratio</div><div class="kpi-target">&gt;3:1</div></div>
+      <div class="kpi-row"><div class="kpi-name">Payback Period</div><div class="kpi-target">&lt;6 months</div></div>
+    </div>
+  </div>
+
+  <!-- Content + community KPIs -->
+  <div class="subsection-title">Content & Community Metrics (Month 6 Targets)</div>
+  <div class="grid-4">
+    <div class="stat-card blue"><div class="s-label">Blog Traffic</div><div class="s-value">50K</div><div class="s-sub">Monthly pageviews</div></div>
+    <div class="stat-card green"><div class="s-label">Twitter Followers</div><div class="s-value">10K</div><div class="s-sub">By Month 3</div></div>
+    <div class="stat-card purple"><div class="s-label">Discord Members</div><div class="s-value">5K</div><div class="s-sub">By Month 6</div></div>
+    <div class="stat-card orange"><div class="s-label">Canvas Library</div><div class="s-value">5K</div><div class="s-sub">Strategies shared</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: BUDGET
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-budget">
+  <div class="section-title">Budget Planning</div>
+  <div class="section-subtitle">Lean startup to aggressive growth — monthly allocations and team scaling</div>
+
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;color:var(--blue-light);margin-bottom:14px;">🌱 Lean Budget — Month 1–3 ($8,500/mo)</div>
+      <div class="budget-item"><div class="budget-channel">🖥️ AWS/Vercel Hosting</div><div class="budget-amount">$500</div></div>
+      <div class="budget-item"><div class="budget-channel">🤖 Anthropic API (Claude)</div><div class="budget-amount">$1,000</div></div>
+      <div class="budget-item"><div class="budget-channel">📘 Meta Ads</div><div class="budget-amount">$1,500</div></div>
+      <div class="budget-item"><div class="budget-channel">🔍 Google Ads</div><div class="budget-amount">$3,000</div></div>
+      <div class="budget-item"><div class="budget-channel">🤝 Influencers (micro)</div><div class="budget-amount">$1,500</div></div>
+      <div class="budget-item"><div class="budget-channel">🛠️ Tools (ConvertKit, Buffer, Canva)</div><div class="budget-amount">$125</div></div>
+      <div class="budget-item"><div class="budget-channel">🎲 Contingency</div><div class="budget-amount">$875</div></div>
+      <div style="border-top:1px solid var(--border-bright);margin-top:12px;padding-top:12px;">
+        <div style="font-size:12px;color:var(--text-dim);margin-top:8px;">Expected: 400–500 new users/month. Break-even Month 4–5.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;color:var(--orange);margin-bottom:14px;">🚀 Aggressive Budget — Month 4–6 ($85,000/mo)</div>
+      <div class="budget-item"><div class="budget-channel">📘 Meta Ads</div><div class="budget-amount">$15,000</div></div>
+      <div class="budget-item"><div class="budget-channel">🔍 Google Ads</div><div class="budget-amount">$25,000</div></div>
+      <div class="budget-item"><div class="budget-channel">▶️ YouTube Ads</div><div class="budget-amount">$10,000</div></div>
+      <div class="budget-item"><div class="budget-channel">🤝 Influencer Partnerships (10)</div><div class="budget-amount">$20,000</div></div>
+      <div class="budget-item"><div class="budget-channel">🎨 Content Production</div><div class="budget-amount">$5,000</div></div>
+      <div class="budget-item"><div class="budget-channel">🛠️ Tools/Infrastructure</div><div class="budget-amount">$5,000</div></div>
+      <div class="budget-item"><div class="budget-channel">📰 PR + Conferences</div><div class="budget-amount">$3,000</div></div>
+      <div class="budget-item"><div class="budget-channel">🎲 Contingency</div><div class="budget-amount">$2,000</div></div>
+      <div style="border-top:1px solid var(--border-bright);margin-top:12px;padding-top:12px;">
+        <div style="font-size:12px;color:var(--text-dim);">Expected: 3,000+ new users/month. $150K+ MRR by Month 6.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Team scaling -->
+  <div class="subsection-title">Team Scaling Roadmap</div>
+  <div class="grid-3">
+    <div class="card" style="border-top:3px solid var(--text-muted);">
+      <div style="font-weight:700;margin-bottom:8px;">Month 1–3 — Solo</div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">Gaj handles everything</div>
+      <ul class="bullet-list">
+        <li>Outsource design (Fiverr)</li>
+        <li>Outsource video editing (Upwork)</li>
+        <li>Freelance writers for blog ($50–150/post)</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:3px solid var(--blue);">
+      <div style="font-weight:700;margin-bottom:8px;">Month 4–6 — First Hires</div>
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        <div style="background:rgba(255,255,255,0.04);border-radius:6px;padding:8px 10px;font-size:12px;"><strong>Marketing Manager</strong> — $5K–8K/mo (paid ads, influencers)</div>
+        <div style="background:rgba(255,255,255,0.04);border-radius:6px;padding:8px 10px;font-size:12px;"><strong>Community Manager</strong> — $3K–5K/mo (Discord, social)</div>
+        <div style="background:rgba(255,255,255,0.04);border-radius:6px;padding:8px 10px;font-size:12px;"><strong>Content Creator</strong> — $4K–6K/mo (videos, blog)</div>
+      </div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--green);">
+      <div style="font-weight:700;margin-bottom:8px;">Month 7–12 — Scale Team</div>
+      <ul class="bullet-list">
+        <li>Backend Engineer (exchange integrations)</li>
+        <li>Frontend Engineer (UI improvements)</li>
+        <li>Customer Success (onboarding)</li>
+        <li>Sales (enterprise upmarket)</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: DAILY TASKS
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-dailytasks">
+  <div class="section-title">Daily Task Tracker</div>
+  <div id="daily-date-display" style="font-size:15px;color:var(--text-dim);margin-bottom:24px;"></div>
+
+  <div class="grid-2" style="margin-bottom:24px;">
+    <!-- Progress ring -->
+    <div class="card" style="padding:28px;text-align:center;">
+      <div style="font-size:16px;font-weight:700;margin-bottom:20px;">Today's Completion</div>
+      <div class="ring-wrap" style="margin:0 auto 20px;">
+        <svg width="140" height="140" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="58" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="10"/>
+          <circle id="big-ring" cx="70" cy="70" r="58" fill="none" stroke="url(#big-grad)" stroke-width="10"
+            stroke-linecap="round" stroke-dasharray="364.4" stroke-dashoffset="364.4" style="transition:stroke-dashoffset 0.8s ease;"/>
+          <defs>
+            <linearGradient id="big-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#0066FF"/>
+              <stop offset="100%" stop-color="#00FF88"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="ring-center">
+          <div id="big-pct" style="font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:800;">0%</div>
+          <div id="big-count" style="font-size:12px;color:var(--text-muted);">0 / 18</div>
+        </div>
+      </div>
+      <button onclick="resetTasks()" style="padding:8px 20px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:8px;color:#f87171;font-size:12px;font-weight:600;cursor:pointer;">Reset Today</button>
+    </div>
+
+    <!-- Weekly tasks note -->
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px;">📅 This Week's Focus</div>
+      <div id="weekly-tasks"></div>
+    </div>
+  </div>
+
+  <!-- All daily tasks by block -->
+  <div id="daily-task-blocks"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: SOPs
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-sops">
+  <div class="section-title">Standard Operating Procedures</div>
+  <div class="section-subtitle">Exact daily/weekly routines, video production SOP, influencer outreach process</div>
+
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:14px;">☀️ Morning Routine (8–10 AM)</div>
+      <div class="timeline">
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-label">8:00–8:30 — Metrics</div><div class="timeline-content">Open dashboard (MRR, signups, active bots). Check overnight Discord + support tickets. Review ad performance.</div></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-label">8:30–9:00 — Scheduling</div><div class="timeline-content">Schedule day's tweets in Buffer. Post Instagram story. Check email + respond to urgent.</div></div>
+        <div class="timeline-item"><div class="timeline-dot green"></div><div class="timeline-label">9:00–10:00 — Engagement</div><div class="timeline-content">Reply to 50 Twitter mentions/DMs. Respond to Discord questions. Engage with 10 influencer posts.</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:14px;">🌙 Evening Routine (6–8 PM)</div>
+      <div class="timeline">
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-label">6:00–7:00 — Ad Management</div><div class="timeline-content">Review ad performance. Adjust budgets, pause underperformers. Test new creatives.</div></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-label">7:00–8:00 — Outreach</div><div class="timeline-content">DM 10 potential influencers (personalized). Email/LinkedIn partnerships. Connect with 10 relevant people on LinkedIn.</div></div>
+        <div class="timeline-item"><div class="timeline-dot green"></div><div class="timeline-label">8:00 PM — Wrap-Up</div><div class="timeline-content">Update task board (Notion/Trello). Plan tomorrow. Final social check — reply to all new comments.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Production SOP -->
+  <div class="subsection-title">Video Production SOP (Weekly)</div>
+  <div class="card" style="margin-bottom:24px;">
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;">
+      <div style="text-align:center;padding:14px 8px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid var(--border);">
+        <div style="font-size:20px;margin-bottom:6px;">💡</div><div style="font-size:11px;font-weight:700;">Monday</div><div style="font-size:10px;color:var(--text-muted);margin-top:4px;">Ideation — 5 ideas → pick 3</div>
+      </div>
+      <div style="text-align:center;padding:14px 8px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid var(--border);">
+        <div style="font-size:20px;margin-bottom:6px;">✍️</div><div style="font-size:11px;font-weight:700;">Tuesday</div><div style="font-size:10px;color:var(--text-muted);margin-top:4px;">Scripting — hook + value + CTA</div>
+      </div>
+      <div style="text-align:center;padding:14px 8px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid var(--border);">
+        <div style="font-size:20px;margin-bottom:6px;">🎥</div><div style="font-size:11px;font-weight:700;">Wednesday</div><div style="font-size:10px;color:var(--text-muted);margin-top:4px;">Recording — batch all 3 videos</div>
+      </div>
+      <div style="text-align:center;padding:14px 8px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid var(--border);">
+        <div style="font-size:20px;margin-bottom:6px;">✂️</div><div style="font-size:11px;font-weight:700;">Thursday</div><div style="font-size:10px;color:var(--text-muted);margin-top:4px;">Editing — captions, b-roll, CTA</div>
+      </div>
+      <div style="text-align:center;padding:14px 8px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid var(--border);">
+        <div style="font-size:20px;margin-bottom:6px;">📤</div><div style="font-size:11px;font-weight:700;">Friday</div><div style="font-size:10px;color:var(--text-muted);margin-top:4px;">Optimization — title, thumbnail, tags</div>
+      </div>
+      <div style="text-align:center;padding:14px 8px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid var(--border);">
+        <div style="font-size:20px;margin-bottom:6px;">📣</div><div style="font-size:11px;font-weight:700;">Weekend</div><div style="font-size:10px;color:var(--text-muted);margin-top:4px;">Promotion — tweet, Discord, clip to Shorts</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tool stack -->
+  <div class="subsection-title">Automation Stack</div>
+  <div class="grid-4">
+    <div class="card" style="padding:16px;"><div style="font-weight:700;margin-bottom:8px;">📧 Email</div><div style="font-size:12px;color:var(--text-dim);">ConvertKit — sequences, broadcasts, segmentation, landing pages</div></div>
+    <div class="card" style="padding:16px;"><div style="font-weight:700;margin-bottom:8px;">📊 Analytics</div><div style="font-size:12px;color:var(--text-dim);">GA4 (traffic) + Mixpanel (product behavior) + Amplitude (cohort analysis)</div></div>
+    <div class="card" style="padding:16px;"><div style="font-weight:700;margin-bottom:8px;">📅 Scheduling</div><div style="font-size:12px;color:var(--text-dim);">Buffer — all platforms. Schedule posts + analytics + team collab.</div></div>
+    <div class="card" style="padding:16px;"><div style="font-weight:700;margin-bottom:8px;">🔗 Automation</div><div style="font-size:12px;color:var(--text-dim);">Make.com — connect tools, automate workflows. n8n for self-hosted option.</div></div>
+    <div class="card" style="padding:16px;"><div style="font-weight:700;margin-bottom:8px;">💰 Payments</div><div style="font-size:12px;color:var(--text-dim);">Stripe — primary. Paddle for VAT/tax handling in EU.</div></div>
+    <div class="card" style="padding:16px;"><div style="font-weight:700;margin-bottom:8px;">🤝 Affiliates</div><div style="font-size:12px;color:var(--text-dim);">Rewardful or GrowSurf for affiliate/referral tracking.</div></div>
+    <div class="card" style="padding:16px;"><div style="font-weight:700;margin-bottom:8px;">💬 Support</div><div style="font-size:12px;color:var(--text-dim);">Intercom (chat + helpdesk). Crisp as cheaper alternative.</div></div>
+    <div class="card" style="padding:16px;"><div style="font-weight:700;margin-bottom:8px;">🧪 A/B Testing</div><div style="font-size:12px;color:var(--text-dim);">PostHog — open source, includes feature flags + A/B tests.</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: RECOMMENDATIONS
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-recommendations">
+  <div class="section-title">Strategic Recommendations</div>
+  <div class="section-subtitle">Biggest opportunities, highest risks, fastest growth levers, and 90-day execution focus</div>
+
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;color:var(--green);margin-bottom:14px;">🚀 Biggest Opportunities</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="background:rgba(0,255,136,0.06);border:1px solid rgba(0,255,136,0.15);border-radius:10px;padding:14px;">
+          <div style="font-weight:700;margin-bottom:6px;">1. Zerodha Streak Migration</div>
+          <div style="font-size:12.5px;color:var(--text-dim);">2M+ users, zero crypto support, perfect ICP. SEO "Streak alternative for crypto", India-first marketing, INR pricing, Hindi content.</div>
+          <div style="margin-top:8px;"><span class="tag tag-green">Expected: 10K–50K users Year 1</span></div>
+        </div>
+        <div style="background:rgba(0,102,255,0.06);border:1px solid rgba(0,102,255,0.15);border-radius:10px;padding:14px;">
+          <div style="font-weight:700;margin-bottom:6px;">2. Community-Driven Growth</div>
+          <div style="font-size:12.5px;color:var(--text-dim);">Canvas library becomes GitHub for trading strategies. Top strategies go viral. Forking creates engagement loops.</div>
+          <div style="margin-top:8px;"><span class="tag tag-blue">Expected: 30–50% signups from organic by M6</span></div>
+        </div>
+        <div style="background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.15);border-radius:10px;padding:14px;">
+          <div style="font-weight:700;margin-bottom:6px;">3. AI as Core Differentiator</div>
+          <div style="font-size:12.5px;color:var(--text-dim);">No competitor has AI co-pilot. Market it heavily in every piece of content. "AI vs Manual" challenges. Partner with Anthropic for co-marketing.</div>
+          <div style="margin-top:8px;"><span class="tag tag-purple">Expected: 2x conversion rate vs non-AI messaging</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;color:var(--red);margin-bottom:14px;">⚠️ Biggest Risks & Mitigations</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);border-radius:10px;padding:12px;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:5px;">Regulatory (Crypto/Trading)</div>
+          <div style="font-size:12px;color:var(--text-dim);">Disclaimer everywhere. No profit guarantees. Strong ToS. Monitor SEC, SEBI, EU regs continuously.</div>
+        </div>
+        <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);border-radius:10px;padding:12px;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:5px;">Execution Risk (Bugs, Downtime)</div>
+          <div style="font-size:12px;color:var(--text-dim);">Rigorous testing. Beta before full launch. Paper trading default. PagerDuty uptime monitoring. Incident response plan.</div>
+        </div>
+        <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);border-radius:10px;padding:12px;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:5px;">Competitor Response</div>
+          <div style="font-size:12px;color:var(--text-dim);">Ship features weekly. Build community moat. Community lock-in is hard to replicate. Stay differentiated on AI + canvas.</div>
+        </div>
+        <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);border-radius:10px;padding:12px;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:5px;">Crypto Winter / Market Downturn</div>
+          <div style="font-size:12px;color:var(--text-dim);">Expand to stocks (TradingView integration). Add Forex, commodities. Institutional pivot to hedge funds.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Priority order -->
+  <div class="subsection-title">Growth Lever Priority Order</div>
+  <div class="grid-4" style="margin-bottom:28px;">
+    <div class="card" style="border-top:3px solid var(--green);text-align:center;padding:20px;">
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:800;color:var(--green);">1</div>
+      <div style="font-weight:700;margin:8px 0 4px;">Product-Led Growth</div>
+      <div style="font-size:11px;color:var(--text-muted);">Weeks 1–4. Nail onboarding. Built-in referral. Generous free tier.</div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--blue);text-align:center;padding:20px;">
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:800;color:var(--blue);">2</div>
+      <div style="font-weight:700;margin:8px 0 4px;">Founder-Led Growth</div>
+      <div style="font-size:11px;color:var(--text-muted);">Weeks 1–12. Gaj's Twitter + YouTube + community. Build in public.</div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--purple);text-align:center;padding:20px;">
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:800;color:var(--purple);">3</div>
+      <div style="font-weight:700;margin:8px 0 4px;">Influencer Partnerships</div>
+      <div style="font-size:11px;color:var(--text-muted);">Weeks 4–12. 10–20 micro, 3–5 mid-tier, 1–2 macro.</div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--orange);text-align:center;padding:20px;">
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:800;color:var(--orange);">4</div>
+      <div style="font-weight:700;margin:8px 0 4px;">Paid Ads</div>
+      <div style="font-size:11px;color:var(--text-muted);">Weeks 8+. Start small, test, scale winners. Google Search first.</div>
+    </div>
+  </div>
+
+  <!-- Final quote -->
+  <div class="card" style="background:linear-gradient(135deg,rgba(0,102,255,0.1),rgba(0,255,136,0.05));border-color:rgba(0,255,136,0.2);padding:36px;text-align:center;">
+    <div style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:800;margin-bottom:16px;">AlgoForge has all the ingredients for a breakout product.</div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:20px;">
+      <span class="tag tag-green">✅ Clear problem (traders can't code)</span>
+      <span class="tag tag-blue">✅ Elegant solution (visual + AI)</span>
+      <span class="tag tag-purple">✅ Huge market (420M crypto traders)</span>
+      <span class="tag tag-green">✅ No competitor has AI + canvas</span>
+      <span class="tag tag-blue">✅ Network effects (community library)</span>
+      <span class="tag tag-orange">✅ Proven SaaS monetization</span>
+    </div>
+    <div style="font-size:15px;color:var(--text-dim);max-width:600px;margin:0 auto 20px;line-height:1.7;">Ship fast. Founder-led. Community-first. Focus. Metrics.<br>This is the moment. Algo trading is exploding. AI co-pilots are the future. Visual no-code is proven.</div>
+    <div style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:800;background:linear-gradient(135deg,var(--blue),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Let's fucking go. 🚀</div>
+  </div>
+</div>
+
+  </div><!-- end #content -->
+</div><!-- end #main -->
+
+<script>
+// ── Navigation ────────────────────────────────────────
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const sec = document.getElementById('sec-' + id);
+  if (sec) sec.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'" + id + "'")) {
+      n.classList.add('active');
+    }
+  });
+}
+
+// ── Date & Greeting ───────────────────────────────────
+function initDateTime() {
+  const now = new Date();
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const dateStr = days[now.getDay()] + ', ' + months[now.getMonth()] + ' ' + now.getDate() + ', ' + now.getFullYear();
+  document.getElementById('topbar-date').textContent = dateStr;
+  const h = now.getHours();
+  const greet = h < 12 ? '🌅 Good Morning' : h < 17 ? '☀️ Good Afternoon' : '🌙 Good Evening';
+  document.getElementById('greeting').textContent = greet + ', Gaj.';
+}
+initDateTime();
+
+// ── Canvas Background ─────────────────────────────────
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, nodes;
+  const NODE_COUNT = 70;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function makeNode() {
+    return {
+      x: Math.random() * W,
+      y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: (Math.random() - 0.5) * 0.35,
+      r: Math.random() * 2.5 + 1,
+      color: Math.random() > 0.6 ? '#00FF88' : '#0066FF'
+    };
+  }
+
+  nodes = Array.from({length: NODE_COUNT}, makeNode);
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // Draw connections
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const dx = nodes[i].x - nodes[j].x;
+        const dy = nodes[i].y - nodes[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 160) {
+          const alpha = (1 - dist / 160) * 0.18;
+          ctx.beginPath();
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(nodes[j].x, nodes[j].y);
+          ctx.strokeStyle = `rgba(0,102,255,${alpha})`;
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+        }
+      }
+    }
+    // Draw nodes
+    nodes.forEach(n => {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle = n.color;
+      ctx.globalAlpha = 0.6;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      n.x += n.vx;
+      n.y += n.vy;
+      if (n.x < 0 || n.x > W) n.vx *= -1;
+      if (n.y < 0 || n.y > H) n.vy *= -1;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── Task System ───────────────────────────────────────
+const ALL_TASKS = [
+  // Morning
+  {id:'m1', block:'🌅 Morning (8–10 AM)', text:'Check metrics dashboard (MRR, signups, active bots)', meta:'8:00–8:30 AM'},
+  {id:'m2', block:'🌅 Morning (8–10 AM)', text:'Review overnight Discord/support tickets', meta:'8:00–8:30 AM'},
+  {id:'m3', block:'🌅 Morning (8–10 AM)', text:'Review ad performance (Meta + Google)', meta:'8:00–8:30 AM'},
+  {id:'m4', block:'🌅 Morning (8–10 AM)', text:'Schedule day\'s tweets in Buffer', meta:'8:30–9:00 AM'},
+  {id:'m5', block:'🌅 Morning (8–10 AM)', text:'Post Instagram story (BTS or countdown)', meta:'8:30–9:00 AM'},
+  {id:'m6', block:'🌅 Morning (8–10 AM)', text:'Reply to 50 Twitter mentions/DMs', meta:'9:00–10:00 AM'},
+  {id:'m7', block:'🌅 Morning (8–10 AM)', text:'Respond to Discord questions', meta:'9:00–10:00 AM'},
+  {id:'m8', block:'🌅 Morning (8–10 AM)', text:'Engage with 10 influencer posts (like + comment)', meta:'9:00–10:00 AM'},
+  // Midday
+  {id:'d1', block:'☀️ Midday (12–2 PM)', text:'Write a Twitter thread OR record a YouTube video', meta:'12:00–1:00 PM'},
+  {id:'d2', block:'☀️ Midday (12–2 PM)', text:'Discord AMA or community Q&A', meta:'1:00–2:00 PM'},
+  {id:'d3', block:'☀️ Midday (12–2 PM)', text:'Feature user-generated content', meta:'1:00–2:00 PM'},
+  {id:'d4', block:'☀️ Midday (12–2 PM)', text:'Post to Reddit (value only, no self-promo)', meta:'12:30 PM'},
+  // Evening
+  {id:'e1', block:'🌙 Evening (6–8 PM)', text:'Review ad performance — adjust budgets, pause underperformers', meta:'6:00–7:00 PM'},
+  {id:'e2', block:'🌙 Evening (6–8 PM)', text:'DM 10 potential influencers (personalized)', meta:'7:00–8:00 PM'},
+  {id:'e3', block:'🌙 Evening (6–8 PM)', text:'Email/LinkedIn partnership outreach', meta:'7:00–8:00 PM'},
+  {id:'e4', block:'🌙 Evening (6–8 PM)', text:'Connect with 10 relevant people on LinkedIn', meta:'7:00–8:00 PM'},
+  {id:'e5', block:'🌙 Evening (6–8 PM)', text:'Update Notion/task board — plan tomorrow', meta:'8:00 PM'},
+  {id:'e6', block:'🌙 Evening (6–8 PM)', text:'Final social check — reply to all new comments', meta:'8:00 PM'},
+];
+
+function getTodayKey() {
+  const d = new Date();
+  return `af_tasks_${d.getFullYear()}_${d.getMonth()}_${d.getDate()}`;
+}
+
+function loadTasks() {
+  try { return JSON.parse(localStorage.getItem(getTodayKey()) || '{}'); } catch(e) { return {}; }
+}
+
+function saveTask(id, done) {
+  const data = loadTasks();
+  data[id] = done;
+  localStorage.setItem(getTodayKey(), JSON.stringify(data));
+  updateTaskProgress();
+}
+
+function updateTaskProgress() {
+  const done = loadTasks();
+  const total = ALL_TASKS.length;
+  const completed = ALL_TASKS.filter(t => done[t.id]).length;
+  const pct = Math.round((completed / total) * 100);
+
+  // Badge
+  const badge = document.getElementById('task-badge');
+  if (badge) badge.textContent = completed + '/' + total;
+
+  // Dashboard ring
+  const ring = document.getElementById('ring-progress');
+  const ringPct = document.getElementById('ring-pct');
+  if (ring) {
+    const circ = 188.5;
+    ring.style.strokeDashoffset = circ - (circ * pct / 100);
+  }
+  if (ringPct) ringPct.textContent = pct + '%';
+
+  // Dashboard preview
+  const preview = document.getElementById('dashboard-tasks-preview');
+  if (preview) {
+    const pending = ALL_TASKS.filter(t => !done[t.id]).slice(0,4);
+    preview.innerHTML = pending.map(t => `
+      <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+        <div style="width:6px;height:6px;border-radius:50%;background:var(--blue);flex-shrink:0;"></div>
+        <div style="font-size:12.5px;color:var(--text-dim);">${t.text}</div>
+      </div>`).join('') + `<div style="font-size:11px;color:var(--text-muted);margin-top:8px;">${completed}/${total} tasks completed today</div>`;
+  }
+}
+
+// ── Goals ─────────────────────────────────────────────
+function saveGoal(key, val) {
+  localStorage.setItem('af_goal_' + key, val);
+}
+function loadGoals() {
+  const keys = ['waitlist','twitter','discord','beta','influencers'];
+  const targets = {waitlist:10000,twitter:10000,discord:5000,beta:100,influencers:20};
+  keys.forEach(k => {
+    const el = document.getElementById('g-' + k);
+    const bar = document.getElementById('gp-' + k);
+    const stored = localStorage.getItem('af_goal_' + k);
+    if (stored && el) el.value = stored;
+    if (bar && stored) {
+      const pct = Math.min(100, Math.round((parseFloat(stored) / targets[k]) * 100));
+      bar.style.width = pct + '%';
+    }
+  });
+}
+function updateGoals() {
+  const targets = {waitlist:10000,twitter:10000,discord:5000,beta:100,influencers:20};
+  ['waitlist','twitter','discord','beta','influencers'].forEach(k => {
+    const el = document.getElementById('g-' + k);
+    const bar = document.getElementById('gp-' + k);
+    if (el && bar && el.value) {
+      const pct = Math.min(100, Math.round((parseFloat(el.value) / targets[k]) * 100));
+      bar.style.width = pct + '%';
+    }
+  });
+}
+
+// ── Timeline tasks ────────────────────────────────────
+const TL_TASKS = {
+  phase1a: [
+    {id:'tl1',text:'Acquire domains (algoforge.xyz, .com, .ai)'},
+    {id:'tl2',text:'Secure social handles @algoforge on X, IG, TikTok, YouTube'},
+    {id:'tl3',text:'Finalize logo (geometric/node aesthetic)'},
+    {id:'tl4',text:'Write brand guidelines doc (colors, voice, messaging)'},
+    {id:'tl5',text:'Set up email infrastructure (SendGrid/Resend)'},
+    {id:'tl6',text:'Launch waitlist landing page'},
+    {id:'tl7',text:'Set up Gaj\'s Twitter/X with founder bio + pinned origin story'},
+    {id:'tl8',text:'Record 10 demo videos (canvas walkthrough, AI co-pilot, backtest, deploy)'},
+    {id:'tl9',text:'Create screenshots for social proof (UI, P&L, node library)'},
+  ],
+  phase1b: [
+    {id:'tl10',text:'Launch Discord server with full channel structure'},
+    {id:'tl11',text:'Seed Discord with 50 friends/beta testers'},
+    {id:'tl12',text:'Twitter goal: 0 → 1,000 followers'},
+    {id:'tl13',text:'Post Thread 1: "Why 78% of profitable traders never automate"'},
+    {id:'tl14',text:'Post Thread 2: "I spent $12K hiring a dev. Here\'s what I learned."'},
+    {id:'tl15',text:'Post Thread 3: "The AI revolution in algo trading is here"'},
+    {id:'tl16',text:'Build list of 100 crypto/trading influencers (Tier 1/2/3)'},
+    {id:'tl17',text:'Build karma on Reddit r/algotrading (value posts, no promo)'},
+  ],
+  phase2a: [
+    {id:'tl18',text:'Goal: 100 beta testers by T-60'},
+    {id:'tl19',text:'Send 50 personalized Twitter DMs/day to algo trading accounts'},
+    {id:'tl20',text:'Post in r/algotrading: "Building visual algo platform, want beta testers"'},
+    {id:'tl21',text:'Join 20 crypto trading Discord/Telegram communities — provide value first'},
+    {id:'tl22',text:'Target Zerodha Streak users complaining on Twitter'},
+    {id:'tl23',text:'Set up beta program (free lifetime Pro + feedback calls)'},
+    {id:'tl24',text:'Launch YouTube channel with first 5 videos'},
+  ],
+  phase2b: [
+    {id:'tl25',text:'Twitter/X: 4–5 posts/day, 2–3 threads/week'},
+    {id:'tl26',text:'Instagram: Reels from YouTube Shorts, daily Stories'},
+    {id:'tl27',text:'LinkedIn (Gaj): 3x/week founder journey posts'},
+    {id:'tl28',text:'Announce waitlist milestones publicly (1K, 2.5K, 5K)'},
+    {id:'tl29',text:'Reach out to Tier 3 influencers (10K–50K) — 5 partnerships by T-30'},
+    {id:'tl30',text:'Create press kit (founder story, demo video, beta quotes)'},
+    {id:'tl31',text:'Launch Ambassador Program — goal: 20 ambassadors by launch'},
+    {id:'tl32',text:'Reddit AMA in r/algotrading (T-10)'},
+  ],
+  phase3a: [
+    {id:'tl33',text:'Set up Product Hunt profile (logo, tagline, description, thumbnail)'},
+    {id:'tl34',text:'Identify Product Hunt hunter (top 10 in SaaS/fintech)'},
+    {id:'tl35',text:'Draft first comment (founder story, 200 words max)'},
+    {id:'tl36',text:'Mobilize 10+ team/ambassadors for launch day upvotes'},
+    {id:'tl37',text:'Send Email 1 to waitlist: "Launch in 30 days"'},
+    {id:'tl38',text:'Send Email 2: "Early Access opens in 3 weeks"'},
+    {id:'tl39',text:'Twitter Spaces: "The Future of Algo Trading" (T-14)'},
+    {id:'tl40',text:'Discord AMA with founder (T-21)'},
+  ],
+  phase3b: [
+    {id:'tl41',text:'T-7: Finalize all influencer posts — timing, assets, referral links'},
+    {id:'tl42',text:'T-7: Twitter thread "7 Days of AlgoForge" begins'},
+    {id:'tl43',text:'T-5: Email "Meet the beta users" + testimonials'},
+    {id:'tl44',text:'T-4: Twitter Spaces "How to Automate Your Trading" with beta users'},
+    {id:'tl45',text:'T-3: Founder story thread (Gaj personal journey)'},
+    {id:'tl46',text:'T-2: Influencer pre-launch teaser posts begin'},
+    {id:'tl47',text:'T-1: Final countdown thread (1 tweet per hour)'},
+    {id:'tl48',text:'T-1: Pin Discord announcement with launch time + link'},
+  ],
+};
+
+function renderTimelineTasks() {
+  const stored = JSON.parse(localStorage.getItem('af_timeline') || '{}');
+  Object.keys(TL_TASKS).forEach(key => {
+    const container = document.getElementById('tl-' + key);
+    if (!container) return;
+    container.innerHTML = TL_TASKS[key].map(t => `
+      <div class="task-item${stored[t.id] ? ' done' : ''}" onclick="toggleTlTask('${t.id}',this)">
+        <div class="task-check"></div>
+        <div class="task-text">${t.text}</div>
+      </div>`).join('');
+  });
+}
+
+function toggleTlTask(id, el) {
+  const stored = JSON.parse(localStorage.getItem('af_timeline') || '{}');
+  stored[id] = !stored[id];
+  localStorage.setItem('af_timeline', JSON.stringify(stored));
+  el.classList.toggle('done', stored[id]);
+}
+
+// ── Daily Tasks Block Render ──────────────────────────
+function renderDailyTasks() {
+  const done = loadTasks();
+  const blocks = {};
+  ALL_TASKS.forEach(t => {
+    if (!blocks[t.block]) blocks[t.block] = [];
+    blocks[t.block].push(t);
+  });
+  const container = document.getElementById('daily-task-blocks');
+  if (!container) return;
+  container.innerHTML = Object.entries(blocks).map(([block, tasks]) => `
+    <div class="card" style="margin-bottom:16px;">
+      <div style="font-size:15px;font-weight:700;margin-bottom:14px;">${block}</div>
+      ${tasks.map(t => `
+        <div class="task-item${done[t.id] ? ' done' : ''}" id="dt-${t.id}" onclick="toggleDailyTask('${t.id}')">
+          <div class="task-check"></div>
+          <div style="flex:1;">
+            <div class="task-text">${t.text}</div>
+            <div class="task-meta">${t.meta}</div>
+          </div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function toggleDailyTask(id) {
+  const done = loadTasks();
+  done[id] = !done[id];
+  localStorage.setItem(getTodayKey(), JSON.stringify(done));
+  const el = document.getElementById('dt-' + id);
+  if (el) el.classList.toggle('done', done[id]);
+  updateTaskProgress();
+  updateBigRing();
+}
+
+function updateBigRing() {
+  const done = loadTasks();
+  const total = ALL_TASKS.length;
+  const completed = ALL_TASKS.filter(t => done[t.id]).length;
+  const pct = Math.round((completed / total) * 100);
+  const ring = document.getElementById('big-ring');
+  const bigPct = document.getElementById('big-pct');
+  const bigCount = document.getElementById('big-count');
+  if (ring) { const circ = 364.4; ring.style.strokeDashoffset = circ - (circ * pct / 100); }
+  if (bigPct) bigPct.textContent = pct + '%';
+  if (bigCount) bigCount.textContent = completed + ' / ' + total;
+}
+
+function resetTasks() {
+  if (confirm('Reset all tasks for today?')) {
+    localStorage.removeItem(getTodayKey());
+    renderDailyTasks();
+    updateTaskProgress();
+    updateBigRing();
+  }
+}
+
+// ── Weekly tasks ──────────────────────────────────────
+const WEEKLY_SCHEDULE = [
+  {day:'Monday', tasks:['Publish blog post (SEO)', 'Tweet thread (educational)', 'Email newsletter if big update']},
+  {day:'Tuesday', tasks:['YouTube video upload', 'Instagram Reel', 'TikTok video']},
+  {day:'Wednesday', tasks:['Tweet thread (user success story)', 'LinkedIn post (founder)', 'Discord AMA 8 PM']},
+  {day:'Thursday', tasks:['Blog post (comparison/tutorial)', 'Instagram carousel', 'Prep Friday content']},
+  {day:'Friday', tasks:['YouTube Short / IG Reel', 'Tweet thread (viral attempt)', 'Email (week recap)']},
+  {day:'Saturday', tasks:['Community highlight (Discord + Twitter)', 'Casual social posts']},
+  {day:'Sunday', tasks:['Review week performance', 'Plan next week content', 'Batch-record videos']},
+];
+
+function renderWeeklyTasks() {
+  const container = document.getElementById('weekly-tasks');
+  const dateDisplay = document.getElementById('daily-date-display');
+  if (!container) return;
+  const now = new Date();
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const todayName = days[now.getDay()];
+  if (dateDisplay) {
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    dateDisplay.textContent = todayName + ', ' + months[now.getMonth()] + ' ' + now.getDate() + ', ' + now.getFullYear();
+  }
+  const todayData = WEEKLY_SCHEDULE.find(w => w.day === todayName);
+  const focusDays = WEEKLY_SCHEDULE.slice(now.getDay(), now.getDay() + 3);
+  container.innerHTML = `
+    ${todayData ? `<div style="margin-bottom:14px;"><div style="font-size:12px;font-weight:700;color:var(--green);margin-bottom:8px;">TODAY — ${todayName}</div>${todayData.tasks.map(t=>`<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12.5px;color:var(--text-dim);"><span style="color:var(--green);">▸</span>${t}</div>`).join('')}</div>` : ''}
+    <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">UPCOMING</div>
+    ${WEEKLY_SCHEDULE.filter(w => w.day !== todayName).slice(0,2).map(w=>`
+      <div style="margin-bottom:10px;"><div style="font-size:11px;font-weight:700;color:var(--blue-light);margin-bottom:5px;">${w.day}</div>
+      ${w.tasks.map(t=>`<div style="font-size:12px;color:var(--text-muted);padding:3px 0;">• ${t}</div>`).join('')}</div>`).join('')}
+  `;
+}
+
+// ── Product Hunt checklist ────────────────────────────
+const PH_TASKS = [
+  {id:'ph1', text:'Optimize Product Hunt profile (logo, tagline, description)'},
+  {id:'ph2', text:'Identify and contact top 10 hunters in SaaS/fintech'},
+  {id:'ph3', text:'Draft first comment (founder story, 200 words)'},
+  {id:'ph4', text:'Mobilize 10+ people for launch day upvotes/comments'},
+  {id:'ph5', text:'Design eye-catching thumbnail (demo screenshot)'},
+  {id:'ph6', text:'Coordinate influencer tweets (timing, messaging, assets)'},
+  {id:'ph7', text:'Set up tracking links (individual referral codes per influencer)'},
+];
+
+function renderPhChecklist() {
+  const container = document.getElementById('ph-checklist');
+  if (!container) return;
+  const stored = JSON.parse(localStorage.getItem('af_ph') || '{}');
+  container.innerHTML = PH_TASKS.map(t => `
+    <div class="task-item${stored[t.id] ? ' done' : ''}" onclick="togglePh('${t.id}',this)">
+      <div class="task-check"></div>
+      <div class="task-text">${t.text}</div>
+    </div>`).join('');
+}
+
+function togglePh(id, el) {
+  const stored = JSON.parse(localStorage.getItem('af_ph') || '{}');
+  stored[id] = !stored[id];
+  localStorage.setItem('af_ph', JSON.stringify(stored));
+  el.classList.toggle('done', stored[id]);
+}
+
+// Init
+window.addEventListener('load', () => {
+  updateTaskProgress();
+  loadGoals();
+  renderTimelineTasks();
+  renderDailyTasks();
+  renderWeeklyTasks();
+  renderPhChecklist();
+  updateBigRing();
+});
+</script>
+</body>
+</html>
